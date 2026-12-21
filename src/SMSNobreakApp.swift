@@ -4,9 +4,6 @@ import UserNotifications
 import WebKit
 import SwiftUI
 
-#if MACOS_BELOW_13
-@NSApplicationMain
-#endif
 final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NSWindowDelegate {
     private let dashboardURL = Bundle.main.url(forResource: "mac-dashboard", withExtension: "html")
     private let policyURL = URL(string: "http://127.0.0.1:18080/api/state")!
@@ -37,6 +34,13 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     private var warnedTenSeconds = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let existingInstance = NSRunningApplication.runningApplications(
+            withBundleIdentifier: Bundle.main.bundleIdentifier ?? ""
+        ).first(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+            existingInstance.activate(options: [.activateIgnoringOtherApps])
+            NSApp.terminate(nil)
+            return
+        }
 #if MACOS_BELOW_13
         NSApp.setActivationPolicy(.accessory)
         installStatusMenu()
@@ -47,10 +51,15 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         UNUserNotificationCenter.current().delegate = self
         rebuildMenu()
         let openDetails = ProcessInfo.processInfo.arguments.contains("--open-dashboard")
+#if MACOS_BELOW_13
+        let showDetailsAtLaunch = true
+#else
+        let showDetailsAtLaunch = openDetails
+#endif
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self else { return }
             self.startMonitoring()
-            if openDetails { self.openDashboard() }
+            if showDetailsAtLaunch { self.openDashboard() }
         }
     }
 
@@ -724,6 +733,18 @@ extension SMSNobreakApp: UNUserNotificationCenterDelegate, WKNavigationDelegate,
         completionHandler([.banner, .sound])
     }
 }
+
+#if MACOS_BELOW_13
+@main
+enum SMSNobreakLegacyEntry {
+    static func main() {
+        let application = NSApplication.shared
+        let delegate = SMSNobreakApp()
+        application.delegate = delegate
+        application.run()
+    }
+}
+#endif
 
 #if !MACOS_BELOW_13
 @main

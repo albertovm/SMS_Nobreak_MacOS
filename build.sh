@@ -4,6 +4,7 @@ set -euo pipefail
 SMS_ROOT="$(cd -- "$(dirname -- "$0")" && pwd)"
 SMS_BUILD="${TMPDIR:-/tmp}/smsnobreak-release-build"
 SMS_OUT="$SMS_ROOT/dist"
+BUILD_VERSION="$(date "+%Y%m%d.%H%M")"
 mkdir -p "$SMS_BUILD" "$SMS_OUT"
 
 build_variant() {
@@ -37,7 +38,7 @@ build_variant() {
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp "$SMS_ROOT/Resources/Info.plist" "$app/Contents/Info.plist"
   cp "$binary" "$app/Contents/MacOS/SMSNobreak"
-  cp "$SMS_ROOT/src/mac-dashboard.html" "$app/Contents/Resources/mac-dashboard.html"
+  sed "s/@@BUILD_VERSION@@/$BUILD_VERSION/g" "$SMS_ROOT/src/mac-dashboard.html" > "$app/Contents/Resources/mac-dashboard.html"
   cp "$SMS_ROOT/Resources/askpass.sh" "$app/Contents/Resources/askpass.sh"
   cp "$SMS_ROOT/Resources/SMSNobreak.icns" "$app/Contents/Resources/SMSNobreak.icns"
   cp "$SMS_ROOT/Resources/SMSNobreak-menubar.png" "$app/Contents/Resources/SMSNobreak-menubar.png"
@@ -48,7 +49,7 @@ build_variant() {
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $display_name" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $minimum.0" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.1.0' "$app/Contents/Info.plist"
-  /usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 2' "$app/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_VERSION" "$app/Contents/Info.plist"
   chmod 755 "$app/Contents/Resources/askpass.sh"
   xattr -cr "$app"
   codesign --force --deep --sign - "$app"
