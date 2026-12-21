@@ -18,7 +18,7 @@ Os dois pacotes são universais e incluem `arm64` (Apple Silicon) e `x86_64` (In
 3. Abra o app. Ele inicia o monitor local e solicita a senha SSH do NAS na primeira conexão. A senha não é gravada pelo app.
 4. A versão macOS 12 abre **Detalhes** automaticamente na inicialização; a versão macOS 13+ fica inicialmente na barra de menus. Use o ícone da tomada para abrir ou ocultar **Detalhes**. Fechar a janela mantém o app e o monitor ativos; **Sair do app** encerra o monitor.
 
-A versão macOS 12 usa uma entrada AppKit explícita (`NSApplication` + delegate) para exibir o ícone da barra e a janela. O bundle bloqueia novas instâncias pelo LaunchServices; se outra instância já estiver ativa, a segunda tentativa é encerrada e traz a janela existente para frente. Cada compilação recebe um identificador `AAAAMMDD.HHMM`, exibido no rodapé de Detalhes e gravado em `CFBundleVersion`. Ambas as versões são compiladas para Intel e Apple Silicon.
+A versão macOS 12 usa uma entrada AppKit explícita (`NSApplication` + delegate) para exibir o ícone da barra e a janela. O item da barra é criado depois de aplicar o modo acessório e usa largura fixa com visibilidade explícita. O bundle bloqueia novas instâncias pelo LaunchServices; se outra instância já estiver ativa, a segunda tentativa é encerrada e traz a janela existente para frente. Cada compilação recebe um identificador `AAAAMMDD.HHMM`, exibido no rodapé de Detalhes e gravado em `CFBundleVersion`. Ambas as versões são compiladas para Intel e Apple Silicon.
 
 Os pacotes são assinados localmente com assinatura ad hoc e não são notarizados pela Apple. Em outro Mac, o Gatekeeper pode exigir que o usuário abra o app pelo menu de contexto **Abrir** na primeira vez.
 

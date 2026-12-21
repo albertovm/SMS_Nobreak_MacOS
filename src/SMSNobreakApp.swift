@@ -43,7 +43,9 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         }
 #if MACOS_BELOW_13
         NSApp.setActivationPolicy(.accessory)
-        installStatusMenu()
+        DispatchQueue.main.async { [weak self] in
+            self?.installStatusMenu()
+        }
 #else
         NSApp.setActivationPolicy(.regular)
 #endif
@@ -97,10 +99,15 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     }
 
     private func installStatusMenu() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.isVisible = true
+        item.length = NSStatusItem.squareLength
         if let button = item.button {
-            button.image = menuBarPlug
-            button.image?.isTemplate = true
+            let icon = menuBarPlug
+            icon.isTemplate = true
+            button.image = icon
+            button.imagePosition = .imageOnly
+            button.title = ""
             button.toolTip = "SMS Nobreak"
             button.setAccessibilityLabel("SMS Nobreak")
         }
