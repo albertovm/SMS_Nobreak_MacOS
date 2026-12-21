@@ -50,6 +50,9 @@ build_variant() {
   /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $minimum.0" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.1.0' "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_VERSION" "$app/Contents/Info.plist"
+  if [[ "$below13" == "yes" ]]; then
+    /usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$app/Contents/Info.plist"
+  fi
   chmod 755 "$app/Contents/Resources/askpass.sh"
   xattr -cr "$app"
   codesign --force --deep --sign - "$app"

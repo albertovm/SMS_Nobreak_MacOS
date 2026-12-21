@@ -1,2 +1,2 @@
-b0fcaf21162c85f9a338749df89711ae56c6827a6a05162fec1f9a3b020d8f8c  release-source/dist/SMSNobreak-macOS12-universal.zip
-9cb450f464da6c2d002502041c491154f97323f5d426a1d6ce7b16abe6f2062a  release-source/dist/SMSNobreak-macOS13plus-universal.zip
+9693862cce7144fdf45ce84de34453c56fe22b82311417ed157836614c3eb0ce  release-source/dist/SMSNobreak-macOS12-universal.zip
+1852f3b7a8c373dd37dd63ac285e801b8c701716f3a7b6cfd5a39f80de49a1e0  release-source/dist/SMSNobreak-macOS13plus-universal.zip
