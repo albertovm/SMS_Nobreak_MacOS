@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SMS Nobreak — Mac</title>
+  <style>
+    :root { color-scheme: light; font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #182333; background: #f3f5f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px; }
+    main { max-width: 940px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 29px; }
+    h2 { margin: 0 0 14px; font-size: 21px; }
+    .subtitle { color: #536273; margin: 0 0 24px; }
+    section { background: #fff; border-radius: 15px; padding: 24px; margin: 16px 0; box-shadow: 0 2px 12px #1823330b; }
+    .status { font-size: 16px; margin: 0 0 16px; }
+    .reading { line-height: 1.65; white-space: pre-line; }
+    button { border: 0; border-radius: 9px; background: #2870bd; color: #fff; padding: 10px 17px; font-weight: 600; margin: 0 8px 0 0; cursor: pointer; }
+    button:hover { background: #19589c; }
+    button:disabled { opacity: .48; cursor: default; }
+    .secondary { background: #52657a; }
+    .settings { display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
+    label { display: grid; gap: 7px; font-weight: 600; }
+    input { width: 130px; padding: 9px 10px; border: 1px solid #bcc7d3; border-radius: 8px; font: inherit; }
+    .foot { color: #647386; border-top: 1px solid #d9dfe5; padding-top: 14px; margin-top: 22px; }
+    #notice { min-height: 1.4em; margin-top: 12px; color: #245b8f; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>SMS Nobreak — Mac</h1>
+  <p class="subtitle">Painel local do cliente Mac. As leituras do nobreak chegam pelo NAS.</p>
+  <section>
+    <h2>Monitoramento deste Mac</h2>
+    <p class="status" id="state">Monitoramento parado</p>
+    <button id="monitor-toggle">Iniciar monitoramento do Mac</button>
+  </section>
+  <section>
+    <h2>Leituras do nobreak</h2>
+    <div class="reading" id="readings">Aguardando conexão com o NAS…</div>
+  </section>
+  <section>
+    <h2>Desligamento deste Mac</h2>
+    <p>Quando faltar energia e a bateria atingir o limite, o Mac mostra um alerta e inicia a contagem para desligar. Se a energia voltar, a contagem é cancelada.</p>
+    <div class="settings">
+      <label>Limite da bateria (%)<input id="threshold" type="number" min="1" max="100" step="1"></label>
+      <label>Aguardar antes de desligar (minutos)<input id="delay" type="number" min="1" max="120" step="1"></label>
+      <button id="save">Salvar configurações do Mac</button>
+    </div>
+    <div id="notice" role="status"></div>
+  </section>
+  <p class="foot">Esta página faz parte do app no Mac. O NAS fornece apenas o estado e as leituras do nobreak.</p>
+</main>
+<script>
+  const send = value => window.webkit.messageHandlers.smsApp.postMessage(value);
+  const monitorToggle = document.getElementById('monitor-toggle');
+  monitorToggle.onclick = () => send({action:monitorToggle.dataset.active === 'true' ? 'stop' : 'start'});
+  document.getElementById('save').onclick = () => send({
+    action:'saveSettings',
+    threshold:Number(document.getElementById('threshold').value),
+    delay:Number(document.getElementById('delay').value)
+  });
+  window.smsNobreakUpdate = data => {
+    document.getElementById('state').textContent = data.state;
+    monitorToggle.textContent = data.active ? 'Parar monitoramento do Mac' : 'Iniciar monitoramento do Mac';
+    monitorToggle.dataset.active = String(data.active);
+    monitorToggle.classList.toggle('secondary', data.active);
+    monitorToggle.disabled = data.connecting;
+    document.getElementById('readings').textContent = data.readings;
+    document.getElementById('threshold').value = data.threshold;
+    document.getElementById('delay').value = data.delay;
+    if (data.notice) {
+      const notice = document.getElementById('notice');
+      notice.textContent = data.notice;
+      window.setTimeout(() => { if (notice.textContent === data.notice) notice.textContent = ''; }, 5000);
+    }
+  };
+</script>
+</body>
+</html>

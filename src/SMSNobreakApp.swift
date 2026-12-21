@@ -1,0 +1,777 @@
+import AppKit
+import Foundation
+import UserNotifications
+import WebKit
+import SwiftUI
+
+#if MACOS_BELOW_13
+@NSApplicationMain
+#endif
+final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NSWindowDelegate {
+    private let dashboardURL = Bundle.main.url(forResource: "mac-dashboard", withExtension: "html")
+    private let policyURL = URL(string: "http://127.0.0.1:18080/api/state")!
+    private let iso8601 = ISO8601DateFormatter()
+    private let sshDiagnosticURL = URL(fileURLWithPath: "/tmp/SMSNobreak-ssh.log")
+
+    @Published private(set) var menuState = "Monitoramento parado"
+    private var statusItem: NSStatusItem?
+    private var menuStateItem: NSMenuItem?
+    private var detailsMenuItem: NSMenuItem?
+    private var dashboardWindow: NSWindow?
+    private var webView: WKWebView?
+    private var tunnel: Process?
+    private var usingExistingTunnel = false
+    private var connecting = false
+    private var pendingActions: [() -> Void] = []
+    private var expectedExits = Set<Int32>()
+    private var monitorTimer: Timer?
+    private var dashboardReadoutTimer: Timer?
+    private var policyPollInFlight = false
+    private var shutdownDeadline: Date?
+    private var timerPolicy: (threshold: Double, delay: TimeInterval)?
+    private var previousUPSState: String?
+    private var latestReadout = "Aguardando leitura do SMS"
+    private var latestUPSDetails = "Aguardando conexão com o NAS…"
+    private var localNotice: String?
+    private var warnedOneMinute = false
+    private var warnedTenSeconds = false
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+#if MACOS_BELOW_13
+        NSApp.setActivationPolicy(.accessory)
+        installStatusMenu()
+#else
+        NSApp.setActivationPolicy(.regular)
+#endif
+        iso8601.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        UNUserNotificationCenter.current().delegate = self
+        rebuildMenu()
+        let openDetails = ProcessInfo.processInfo.arguments.contains("--open-dashboard")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self else { return }
+            self.startMonitoring()
+            if openDetails { self.openDashboard() }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { openDashboard() }
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationWillTerminate(_ notification: Notification) { stopAll() }
+
+    private var tunnelIsRunning: Bool { tunnel?.isRunning == true }
+    private var tunnelIsConnected: Bool { tunnelIsRunning || usingExistingTunnel }
+    private var monitorIsRunning: Bool { monitorTimer != nil }
+    var dashboardIsVisible: Bool { dashboardWindow?.isVisible == true }
+    private var shutdownThreshold: Double {
+        UserDefaults.standard.object(forKey: "shutdownThreshold") == nil
+            ? 80 : UserDefaults.standard.double(forKey: "shutdownThreshold")
+    }
+    private var shutdownDelayMinutes: Double {
+        UserDefaults.standard.object(forKey: "shutdownDelayMinutes") == nil
+            ? 5 : UserDefaults.standard.double(forKey: "shutdownDelayMinutes")
+    }
+
+    private func rebuildMenu() {
+        let state = connecting ? "Conectando ao NAS…" :
+                    (monitorIsRunning ? "Monitoramento ativo" :
+                     (tunnelIsConnected ? "Conectado ao NAS" : "Monitoramento parado"))
+        menuState = state
+#if MACOS_BELOW_13
+        menuStateItem?.title = state
+        detailsMenuItem?.title = dashboardIsVisible ? "Fechar Detalhes" : "Abrir Detalhes"
+#endif
+        updateDashboardControls()
+    }
+
+    private func installStatusMenu() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            button.image = menuBarPlug
+            button.image?.isTemplate = true
+            button.toolTip = "SMS Nobreak"
+            button.setAccessibilityLabel("SMS Nobreak")
+        }
+        let menu = NSMenu()
+        let state = NSMenuItem(title: menuState, action: nil, keyEquivalent: "")
+        state.isEnabled = false
+        let details = NSMenuItem(title: "Abrir Detalhes", action: #selector(toggleDashboardAction(_:)), keyEquivalent: "")
+        details.target = self
+        let quit = NSMenuItem(title: "Sair do app", action: #selector(quitFromMenu), keyEquivalent: "")
+        quit.target = self
+        menu.addItem(state)
+        menu.addItem(.separator())
+        menu.addItem(details)
+        menu.addItem(.separator())
+        menu.addItem(quit)
+        item.menu = menu
+        statusItem = item
+        menuStateItem = state
+        detailsMenuItem = details
+        rebuildMenu()
+    }
+
+    private var menuBarPlug: NSImage {
+        if let url = Bundle.main.url(forResource: "SMSNobreak-menubar", withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            image.size = NSSize(width: 18, height: 18)
+            image.isTemplate = true
+            return image
+        }
+        let fallback = NSImage(systemSymbolName: "powerplug.fill",
+                               accessibilityDescription: "SMS Nobreak") ?? NSImage()
+        fallback.isTemplate = true
+        return fallback
+    }
+
+    @objc private func openDashboard() {
+        showDashboardWindow()
+        startMonitoring()
+    }
+
+    func toggleDashboardFromMenu() {
+        if let window = dashboardWindow, window.isVisible {
+            window.orderOut(nil)
+            rebuildMenu()
+        }
+        else { openDashboard() }
+    }
+    @objc private func toggleDashboardAction(_ sender: NSMenuItem) { toggleDashboardFromMenu() }
+    @objc func quitFromMenu() { quitApp() }
+
+    private func showDashboardWindow() {
+        if let window = dashboardWindow {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            rebuildMenu()
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1120, height: 780),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "SMS Nobreak"
+        window.delegate = self
+        window.minSize = NSSize(width: 860, height: 600)
+        window.titlebarAppearsTransparent = false
+        window.titleVisibility = .visible
+        window.center()
+
+        // Keep the standard macOS close, minimize, and zoom controls visible.
+        for kind: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(kind)?.isHidden = false
+        }
+        window.standardWindowButton(.documentIconButton)?.isHidden = true
+        window.standardWindowButton(.documentVersionsButton)?.isHidden = true
+
+        let webConfiguration = WKWebViewConfiguration()
+        webConfiguration.userContentController.add(self, name: "smsApp")
+        let web = WKWebView(frame: .zero, configuration: webConfiguration)
+        web.navigationDelegate = self
+
+        web.translatesAutoresizingMaskIntoConstraints = false
+        let root = NSView()
+        root.addSubview(web)
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: root.topAnchor),
+            web.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            web.bottomAnchor.constraint(equalTo: root.bottomAnchor)
+        ])
+        window.contentView = root
+        dashboardWindow = window
+        webView = web
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        guard let dashboardURL else {
+            showMessage("O app não contém a página local mac-dashboard.html.")
+            return
+        }
+        web.loadFileURL(dashboardURL, allowingReadAccessTo: dashboardURL.deletingLastPathComponent())
+        dashboardReadoutTimer?.invalidate()
+        dashboardReadoutTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            guard let self, self.tunnelIsConnected else { return }
+            self.pollNAS()
+        }
+        rebuildMenu()
+    }
+
+    @objc private func startMonitoring() {
+        ensureTunnel { [weak self] in self?.beginMonitoring() }
+    }
+
+    private func beginMonitoring() {
+        guard monitorTimer == nil else {
+            pollNAS()
+            return
+        }
+        latestReadout = "Monitoramento ativo · aguardando leitura do SMS"
+        monitorTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            self?.pollNAS()
+        }
+        pollNAS()
+        rebuildMenu()
+    }
+
+    @objc private func stopMonitoring() {
+        monitorTimer?.invalidate()
+        monitorTimer = nil
+        policyPollInFlight = false
+        if shutdownDeadline != nil {
+            notify("Contagem de desligamento do Mac cancelada porque o monitor foi parado.")
+        }
+        shutdownDeadline = nil
+        timerPolicy = nil
+        warnedOneMinute = false
+        warnedTenSeconds = false
+        latestReadout = "Monitoramento parado"
+        updateDashboardControls()
+        rebuildMenu()
+    }
+
+    private func saveLocalSettings(threshold: Double, delay: Double) {
+        guard (1...100).contains(threshold), (1...120).contains(delay) else {
+            localNotice = "Informe bateria de 1 a 100% e atraso de 1 a 120 minutos."
+            updateDashboardControls()
+            return
+        }
+        UserDefaults.standard.set(threshold, forKey: "shutdownThreshold")
+        UserDefaults.standard.set(delay, forKey: "shutdownDelayMinutes")
+        localNotice = "Configuração local salva."
+        updateDashboardControls()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self, self.localNotice == "Configuração local salva." else { return }
+            self.localNotice = nil
+            self.updateDashboardControls()
+        }
+        if monitorIsRunning { pollNAS() }
+    }
+
+    @objc private func quitApp() {
+        if monitorIsRunning || tunnelIsRunning {
+            let alert = NSAlert()
+            alert.messageText = "Sair do SMS Nobreak?"
+            alert.informativeText = "Sair encerra o monitor local e a conexão SSH com o NAS."
+            alert.addButton(withTitle: "Sair")
+            alert.addButton(withTitle: "Cancelar")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        stopAll()
+        NSApp.terminate(nil)
+    }
+
+    private func ensureTunnel(_ action: @escaping () -> Void) {
+        if tunnelIsConnected {
+            action()
+            return
+        }
+        pendingActions.append(action)
+        guard !connecting else { return }
+        connecting = true
+        rebuildMenu()
+
+        // A previous app instance may have left an SSH child alive. Reuse a
+        // listener only when it answers this app's expected NAS API shape.
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let existingForwardWorks = self.localNASAPIResponds()
+            DispatchQueue.main.async {
+                guard self.connecting else { return }
+                if existingForwardWorks {
+                    self.usingExistingTunnel = true
+                    self.recordSSHEvent("Reusing verified existing NAS tunnel on 127.0.0.1:18080")
+                    self.finishConnection(success: true, message: nil)
+                } else {
+                    self.startTunnelProcess()
+                }
+            }
+        }
+    }
+
+    private func startTunnelProcess() {
+        guard let askpass = Bundle.main.url(forResource: "askpass", withExtension: "sh") else {
+            finishConnection(success: false, message: "O app não encontrou o auxiliar de autenticação SSH.")
+            return
+        }
+        let process = Process()
+        let errorPipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        process.arguments = [
+            "-v", "-N", "-o", "ExitOnForwardFailure=yes",
+            "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3",
+            "-o", "NumberOfPasswordPrompts=1",
+            "-L", "18080:127.0.0.1:18080",
+            "root@iomega-nas.local"
+        ]
+        var environment = ProcessInfo.processInfo.environment
+        environment["SSH_ASKPASS"] = askpass.path
+        environment["SSH_ASKPASS_REQUIRE"] = "force"
+        environment["DISPLAY"] = environment["DISPLAY"] ?? "sms-nobreak"
+        process.environment = environment
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errorPipe
+        process.terminationHandler = { [weak self] ended in
+            let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+            let errorText = String(data: errorData, encoding: .utf8) ?? ""
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if self.tunnel === ended { self.tunnel = nil }
+                self.recordSSHExit(ended, diagnostics: errorText)
+                if self.expectedExits.remove(ended.processIdentifier) != nil {
+                    self.rebuildMenu()
+                    return
+                }
+                if self.connecting {
+                    self.finishConnection(success: false,
+                        message: self.sshExitMessage(ended, diagnostics: errorText))
+                } else if ended.terminationStatus != 0 {
+                    self.showMessage(self.sshExitMessage(ended, diagnostics: errorText))
+                    if self.monitorIsRunning { self.stopMonitoring() }
+                }
+                self.rebuildMenu()
+            }
+        }
+        do {
+            try process.run()
+            tunnel = process
+            // Authentication uses a native password prompt. Give the user up
+            // to two minutes to complete it before declaring the NAS offline.
+            pollTunnel(process, attemptsLeft: 120)
+        } catch {
+            finishConnection(success: false, message: "Falha ao iniciar o SSH: \(error.localizedDescription)")
+        }
+    }
+
+    private func pollTunnel(_ process: Process, attemptsLeft: Int) {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let ready = self?.localNASAPIResponds() ?? false
+            DispatchQueue.main.async {
+                guard let self else { return }
+                guard process.isRunning else {
+                    self.finishConnection(success: false, message: "A conexão SSH ao NAS não foi estabelecida.")
+                    return
+                }
+                if ready {
+                    self.recordSSHEvent("HTTP tunnel ready pid=\(process.processIdentifier)")
+                    self.finishConnection(success: true, message: nil)
+                } else if attemptsLeft > 0 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        self.pollTunnel(process, attemptsLeft: attemptsLeft - 1)
+                    }
+                } else {
+                    self.finishConnection(success: false, message: "O NAS não respondeu pela conexão SSH.")
+                    if let tunnel = self.tunnel, tunnel.isRunning {
+                        self.expectedExits.insert(tunnel.processIdentifier)
+                    }
+                    self.tunnel?.terminate()
+                }
+            }
+        }
+    }
+
+    private func localNASAPIResponds() -> Bool {
+        let probe = Process()
+        probe.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+        probe.arguments = ["--silent", "--fail", "--max-time", "1", policyURL.absoluteString]
+        let output = Pipe()
+        probe.standardInput = FileHandle.nullDevice
+        probe.standardOutput = output
+        probe.standardError = FileHandle.nullDevice
+        do {
+            try probe.run()
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            probe.waitUntilExit()
+            guard probe.terminationStatus == 0,
+                  let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let status = root["status"] as? [String: Any],
+                  status["communication"] is String,
+                  let measurements = status["measurements"] as? [String: Any],
+                  measurements["battery_charge"] is NSNumber,
+                  measurements["on_battery"] is NSNumber else { return false }
+            return true
+        } catch { return false }
+    }
+
+    private func recordSSHExit(_ process: Process, diagnostics: String) {
+        let reason = process.terminationReason == .exit ? "exit" : "signal"
+        let detail = diagnostics.isEmpty ? "(sem saída do SSH)" : diagnostics
+        let record = "\(ISO8601DateFormatter().string(from: Date())) pid=\(process.processIdentifier) \(reason)=\(process.terminationStatus)\n\(detail)\n"
+        guard let data = record.data(using: .utf8) else { return }
+        if let handle = try? FileHandle(forWritingTo: sshDiagnosticURL) {
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+            try? handle.close()
+        } else {
+            try? data.write(to: sshDiagnosticURL, options: .atomic)
+        }
+    }
+
+    private func recordSSHEvent(_ text: String) {
+        let record = "\(ISO8601DateFormatter().string(from: Date())) \(text)\n"
+        guard let data = record.data(using: .utf8) else { return }
+        if let handle = try? FileHandle(forWritingTo: sshDiagnosticURL) {
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+            try? handle.close()
+        } else {
+            try? data.write(to: sshDiagnosticURL, options: .atomic)
+        }
+    }
+
+    private func sshExitMessage(_ process: Process, diagnostics: String) -> String {
+        let reason = process.terminationReason == .exit ? "código" : "sinal"
+        let details = diagnostics
+            .split(whereSeparator: \.isNewline)
+            .suffix(6)
+            .joined(separator: "\n")
+        let detailText = details.isEmpty ? "Sem detalhes fornecidos pelo SSH." : String(details)
+        return "A conexão SSH com o NAS foi encerrada (\(reason) \(process.terminationStatus)).\n\(detailText)\n\nDiagnóstico salvo em /tmp/SMSNobreak-ssh.log."
+    }
+
+    private func finishConnection(success: Bool, message: String?) {
+        guard connecting else { return }
+        connecting = false
+        let actions = pendingActions
+        pendingActions.removeAll()
+        if !success {
+            latestUPSDetails = "Sem leitura do NAS. Verifique a conexão SSH e tente abrir os detalhes novamente."
+            if monitorIsRunning { latestReadout = "Monitoramento ativo · sem comunicação com o NAS" }
+        }
+        rebuildMenu()
+        if success { actions.forEach { $0() } }
+        else if let message { showMessage(message) }
+    }
+
+    private func pollNAS() {
+        guard tunnelIsConnected, !policyPollInFlight else { return }
+        policyPollInFlight = true
+        var request = URLRequest(url: policyURL)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 4
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.policyPollInFlight = false
+                guard error == nil, let data,
+                      let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                      let record = root["status"] as? [String: Any] else {
+                    self.latestUPSDetails = "Sem comunicação com o NAS. O monitoramento local aguardará uma nova leitura."
+                    if self.monitorIsRunning {
+                        self.cancelCountdown(reason: "Não há comunicação com o NAS; contagem cancelada.")
+                        self.latestReadout = "Monitoramento ativo · sem comunicação com o NAS"
+                    }
+                    if self.usingExistingTunnel {
+                        self.usingExistingTunnel = false
+                        self.rebuildMenu()
+                    }
+                    self.updateDashboardControls()
+                    return
+                }
+                let timestamp = record["timestamp"] as? String ?? ""
+                let sampleDate = self.iso8601.date(from: timestamp)
+                let fresh = sampleDate.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) <= 12 } ?? false
+                self.updateReadings(record: record, isFresh: fresh && record["communication"] as? String == "ok")
+                if self.monitorIsRunning { self.apply(record: record) }
+                else { self.updateDashboardControls() }
+            }
+        }.resume()
+    }
+
+    private func updateReadings(record: [String: Any], isFresh: Bool) {
+        let measurements = record["measurements"] as? [String: Any] ?? [:]
+        let online = !((measurements["on_battery"] as? NSNumber)?.boolValue ?? false)
+        let charge = (measurements["battery_charge"] as? NSNumber)?.doubleValue
+        let usbOK = (measurements["ups_ok"] as? NSNumber)?.boolValue ?? false
+        let input = (measurements["last_input_voltage"] as? NSNumber)?.doubleValue
+        let output = ((measurements["output_voltage"] ?? measurements["last_output_voltage"]) as? NSNumber)?.doubleValue
+        let frequency = ((measurements["output_frequency"] ?? measurements["line_frequency"] ?? measurements["frequency"]) as? NSNumber)?.doubleValue
+        let timestamp = record["timestamp"] as? String ?? "—"
+        let status = isFresh ? (online ? "Rede elétrica" : "Em bateria") : "Sem comunicação recente"
+        latestUPSDetails = "USB: \(usbOK ? "OK" : "indisponível")\nEstado: \(status)\nBateria: \(charge.map { String(format: "%.0f%%", $0) } ?? "—")\nEntrada: \(input.map { String(format: "%.0f V", $0) } ?? "—")\nSaída: \(output.map { String(format: "%.0f V", $0) } ?? "—")\nFrequência: \(frequency.map { String(format: "%.0f Hz", $0) } ?? "—")\nLeitura: \(timestamp)"
+    }
+
+    private func apply(record: [String: Any]) {
+        let threshold = shutdownThreshold
+        let delayMinutes = shutdownDelayMinutes
+        let delaySeconds = delayMinutes * 60
+        let timestamp = record["timestamp"] as? String ?? ""
+        let sampleDate = iso8601.date(from: timestamp)
+        let isFresh = sampleDate.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) <= 12 } ?? false
+        let measurements = record["measurements"] as? [String: Any] ?? [:]
+        let communicationOK = record["communication"] as? String == "ok" && isFresh
+        let onBattery = (measurements["on_battery"] as? NSNumber)?.boolValue ?? false
+        let charge = (measurements["battery_charge"] as? NSNumber)?.doubleValue
+        let current = communicationOK ? (onBattery ? "ONBATT" : "ONLINE") : "COMMLOST"
+
+        if current != previousUPSState {
+            if current == "COMMLOST", previousUPSState == "ONLINE" || previousUPSState == "ONBATT" {
+                notify("Sem comunicação com o nobreak pelo NAS.")
+            } else if current == "ONLINE", previousUPSState == "ONBATT" {
+                notify("Energia da rede restabelecida; contagem cancelada.")
+            }
+            previousUPSState = current
+        }
+
+        let chargeText = charge.map { String(format: " · bateria %.0f%%", $0) } ?? ""
+        latestReadout = "Monitoramento ativo · \(current == "ONBATT" ? "em bateria" : current == "ONLINE" ? "rede elétrica" : "sem comunicação")\(chargeText)"
+
+        guard current != "COMMLOST" else {
+            cancelCountdown(reason: shutdownDeadline == nil ? nil : "Leitura do SMS vencida ou indisponível; contagem cancelada.")
+            updateDashboardControls()
+            return
+        }
+        guard current == "ONBATT", let charge else {
+            cancelCountdown(reason: nil)
+            updateDashboardControls()
+            return
+        }
+        guard charge <= threshold else {
+            cancelCountdown(reason: shutdownDeadline == nil ? nil : "A bateria está acima do limite; contagem cancelada.")
+            updateDashboardControls()
+            return
+        }
+
+        let policyChanged = timerPolicy?.threshold != threshold || timerPolicy?.delay != delaySeconds
+        if shutdownDeadline == nil || policyChanged {
+            shutdownDeadline = Date().addingTimeInterval(delaySeconds)
+            timerPolicy = (threshold, delaySeconds)
+            warnedOneMinute = false
+            warnedTenSeconds = false
+            notify("Nobreak em bateria (\(String(format: "%.0f", charge))%). O Mac desligará em \(Int(delayMinutes)) minutos se a energia não voltar.")
+        }
+        updateDashboardControls()
+        updateCountdown()
+    }
+
+    private func updateCountdown() {
+        guard let deadline = shutdownDeadline else { return }
+        let remaining = deadline.timeIntervalSinceNow
+        if remaining <= 0 {
+            shutdownDeadline = nil
+            timerPolicy = nil
+            let result = Process()
+            result.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            result.arguments = ["-e", "tell application \"System Events\" to shut down"]
+            result.standardOutput = FileHandle.nullDevice
+            result.standardError = Pipe()
+            result.terminationHandler = { [weak self] process in
+                DispatchQueue.main.async {
+                    if process.terminationStatus != 0 {
+                        self?.showMessage("O macOS recusou o pedido de desligamento. Verifique a permissão de Automação do SMS Nobreak.")
+                    }
+                }
+            }
+            do { try result.run() }
+            catch { showMessage("Não foi possível solicitar o desligamento: \(error.localizedDescription)") }
+            return
+        }
+        if remaining <= 60 && !warnedOneMinute {
+            notify("Desligamento do Mac em 1 minuto, a menos que a energia volte.")
+            warnedOneMinute = true
+        }
+        if remaining <= 10 && !warnedTenSeconds {
+            notify("Desligamento do Mac em 10 segundos.")
+            warnedTenSeconds = true
+        }
+    }
+
+    private func cancelCountdown(reason: String?) {
+        guard shutdownDeadline != nil else { return }
+        shutdownDeadline = nil
+        timerPolicy = nil
+        warnedOneMinute = false
+        warnedTenSeconds = false
+        if let reason { notify(reason) }
+    }
+
+    private func notify(_ message: String) {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            let deliver = {
+                let content = UNMutableNotificationContent()
+                content.title = "SMS Nobreak"
+                content.body = message
+                let request = UNNotificationRequest(identifier: UUID().uuidString,
+                                                    content: content, trigger: nil)
+                center.add(request) { error in
+                    if let error { print("SMS Nobreak notification failed: \(error)") }
+                }
+            }
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                deliver()
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+                    if granted { deliver() }
+                    else if let error { print("SMS Nobreak notification permission failed: \(error)") }
+                }
+            default:
+                print("SMS Nobreak: \(message)")
+            }
+        }
+    }
+
+    private func updateDashboardControls() {
+        let status = connecting ? "Conectando ao NAS…" : latestReadout
+        let state: [String: Any] = [
+            "state": status,
+            "active": monitorIsRunning,
+            "connecting": connecting,
+            "readings": latestUPSDetails,
+            "threshold": shutdownThreshold,
+            "delay": shutdownDelayMinutes,
+            "notice": localNotice ?? ""
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: state),
+              let value = String(data: data, encoding: .utf8) else { return }
+        let script = "if(window.smsNobreakUpdate){window.smsNobreakUpdate(\(value));}"
+        webView?.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === dashboardWindow else { return }
+        dashboardReadoutTimer?.invalidate()
+        dashboardReadoutTimer = nil
+        dashboardWindow = nil
+        webView = nil
+        rebuildMenu()
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender === dashboardWindow else { return true }
+        sender.orderOut(nil)
+        rebuildMenu()
+        return false
+    }
+
+    private func stopAll() {
+        monitorTimer?.invalidate()
+        monitorTimer = nil
+        dashboardReadoutTimer?.invalidate()
+        dashboardReadoutTimer = nil
+        shutdownDeadline = nil
+        timerPolicy = nil
+        if let tunnel, tunnel.isRunning {
+            expectedExits.insert(tunnel.processIdentifier)
+            tunnel.terminate()
+            tunnel.waitUntilExit()
+        }
+        tunnel = nil
+        usingExistingTunnel = false
+        pendingActions.removeAll()
+        connecting = false
+        rebuildMenu()
+    }
+
+    private func showMessage(_ text: String) {
+        let alert = NSAlert()
+        alert.messageText = "SMS Nobreak"
+        alert.informativeText = text
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+}
+
+extension SMSNobreakApp: UNUserNotificationCenterDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        recordSSHEvent("Local dashboard loaded from the app bundle")
+        updateDashboardControls()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        recordSSHEvent("Dashboard WebView failed: \(error.localizedDescription)")
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        recordSSHEvent("Dashboard WebView provisional load failed: \(error.localizedDescription)")
+    }
+
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.isFileURL == true,
+              let body = message.body as? [String: Any],
+              let action = body["action"] as? String else { return }
+        if action == "start" { startMonitoring() }
+        else if action == "stop" { stopMonitoring() }
+        else if action == "saveSettings",
+                let threshold = body["threshold"] as? Double,
+                let delay = body["delay"] as? Double {
+            saveLocalSettings(threshold: threshold, delay: delay)
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url,
+              url.isFileURL || (url.scheme == "http" && url.host == "127.0.0.1" && url.port == 18080) else {
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+}
+
+#if !MACOS_BELOW_13
+@main
+struct SMSNobreakApplication: App {
+    @NSApplicationDelegateAdaptor(SMSNobreakApp.self) private var delegate
+
+    private var menuBarPlug: NSImage {
+        if let url = Bundle.main.url(forResource: "SMSNobreak-menubar", withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            image.size = NSSize(width: 18, height: 18)
+            image.isTemplate = true
+            return image
+        }
+        let fallback = NSImage(systemSymbolName: "powerplug.fill",
+                               accessibilityDescription: "SMS Nobreak") ?? NSImage()
+        fallback.isTemplate = true
+        return fallback
+    }
+
+    var body: some Scene {
+        MenuBarExtra {
+            SMSNobreakMenu(delegate: delegate)
+        } label: {
+            Image(nsImage: menuBarPlug)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 22, height: 22)
+                .accessibilityLabel("SMS Nobreak")
+            .help("SMS Nobreak — clique para abrir o painel")
+        }
+        .menuBarExtraStyle(.menu)
+    }
+}
+
+private struct SMSNobreakMenu: View {
+    @ObservedObject var delegate: SMSNobreakApp
+
+    var body: some View {
+        Text(delegate.menuState)
+            .disabled(true)
+        Divider()
+        Button(delegate.dashboardIsVisible ? "Fechar Detalhes" : "Abrir Detalhes") {
+            delegate.toggleDashboardFromMenu()
+        }
+        Divider()
+        Button("Sair do app") {
+            delegate.quitFromMenu()
+        }
+    }
+}
+#endif
