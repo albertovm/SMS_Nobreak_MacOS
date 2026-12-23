@@ -35,6 +35,10 @@ O app considera a leitura vencida quando tem mais de 12 segundos. Sem comunicaç
 
 O macOS pode pedir autorização para mostrar notificações e para que o app use Eventos do Sistema ao solicitar o desligamento. O desligamento real não foi simulado durante os testes de compilação.
 
+## Retomar o desenvolvimento
+
+Veja [`DEVELOPMENT.md`](DEVELOPMENT.md) para arquitetura, estado atual, validação e passos de recuperação do desenvolvimento.
+
 ## Arquivos
 
 - `src/SMSNobreakApp.swift`: ciclo de vida, menu de barra, túnel SSH, leituras e lógica de alerta/desligamento local.
