@@ -21,6 +21,7 @@
     .secondary { background: #52657a; }
     .settings { display: flex; gap: 20px; align-items: end; flex-wrap: wrap; }
     label { display: grid; gap: 7px; font-weight: 600; }
+    select { max-width: 360px; padding: 9px 10px; border: 1px solid #bcc7d3; border-radius: 8px; font: inherit; }
     input { width: 130px; padding: 9px 10px; border: 1px solid #bcc7d3; border-radius: 8px; font: inherit; }
     .foot { color: #647386; border-top: 1px solid #d9dfe5; padding-top: 14px; margin-top: 22px; }
     #notice { min-height: 1.4em; margin-top: 12px; color: #245b8f; }
@@ -38,10 +39,14 @@
   <section>
     <h2>Leituras do nobreak</h2>
     <div class="reading" id="readings">Aguardando conexão com o NAS…</div>
+    <p><label>Nobreak de referência
+      <select id="reference"><option value="">Selecione um nobreak</option></select>
+    </label></p>
+    <p class="subtitle">A proteção deste Mac usa somente o nobreak selecionado.</p>
   </section>
   <section>
     <h2>Desligamento deste Mac</h2>
-    <p>Quando faltar energia e a bateria atingir o limite, o Mac mostra um alerta e inicia a contagem para desligar. Se a energia voltar, a contagem é cancelada.</p>
+    <p>Quando o nobreak de referência estiver em bateria e a carga ficar abaixo do limite, o Mac mostra um alerta e inicia a contagem para desligar. Se a energia voltar, a contagem é cancelada.</p>
     <div class="settings">
       <label>Limite da bateria (%)<input id="threshold" type="number" min="1" max="100" step="1"></label>
       <label>Aguardar antes de desligar (minutos)<input id="delay" type="number" min="1" max="120" step="1"></label>
@@ -55,11 +60,15 @@
   const send = value => window.webkit.messageHandlers.smsApp.postMessage(value);
   const monitorToggle = document.getElementById('monitor-toggle');
   monitorToggle.onclick = () => send({action:monitorToggle.dataset.active === 'true' ? 'stop' : 'start'});
-  document.getElementById('save').onclick = () => send({
+  let settingsDirty = false;
+  ['threshold','delay'].forEach(id => document.getElementById(id).addEventListener('input', () => { settingsDirty = true; }));
+  const reference = document.getElementById('reference');
+  reference.onchange = () => send({action:'selectReference', reference:reference.value});
+  document.getElementById('save').onclick = () => { settingsDirty = false; send({
     action:'saveSettings',
     threshold:Number(document.getElementById('threshold').value),
     delay:Number(document.getElementById('delay').value)
-  });
+  }); };
   window.smsNobreakUpdate = data => {
     document.getElementById('state').textContent = data.state;
     monitorToggle.textContent = data.active ? 'Parar monitoramento do Mac' : 'Iniciar monitoramento do Mac';
@@ -67,8 +76,21 @@
     monitorToggle.classList.toggle('secondary', data.active);
     monitorToggle.disabled = data.connecting;
     document.getElementById('readings').textContent = data.readings;
-    document.getElementById('threshold').value = data.threshold;
-    document.getElementById('delay').value = data.delay;
+    const signature = JSON.stringify([data.devices, data.reference]);
+    if (reference.dataset.signature !== signature) {
+      reference.replaceChildren(new Option('Selecione um nobreak', ''));
+      (data.devices || []).forEach(d => reference.add(new Option(d.name, d.key)));
+      if (data.reference && !(data.devices || []).some(d => d.key === data.reference)) {
+        const missing = new Option('Nobreak salvo · indisponível', data.reference);
+        reference.add(missing);
+      }
+      reference.value = data.reference || '';
+      reference.dataset.signature = signature;
+    }
+    if (!settingsDirty) {
+      document.getElementById('threshold').value = data.threshold;
+      document.getElementById('delay').value = data.delay;
+    }
     if (data.notice) {
       const notice = document.getElementById('notice');
       notice.textContent = data.notice;

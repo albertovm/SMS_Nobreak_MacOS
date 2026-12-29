@@ -28,12 +28,12 @@ Os pacotes são assinados localmente com assinatura ad hoc e não são notarizad
 - Cria um túnel SSH local `18080 → iomega-nas.local:127.0.0.1:18080`.
 - Consulta `http://127.0.0.1:18080/api/state` e mostra comunicação, alimentação, carga, tensão de entrada e saída e frequência.
 - Usa limite e atraso configurados localmente no Mac. Os padrões são **80%** e **5 minutos**; podem ser alterados na página de detalhes.
-- Quando o nobreak está em bateria e atinge o limite, envia um alerta e inicia a contagem local para desligar o Mac. Se a energia voltar, a leitura ficar desatualizada ou a bateria subir acima do limite, cancela a contagem.
+- Selecione em Detalhes, abaixo de Leituras do nobreak, o nobreak de referência. A escolha é salva no Mac. Quando o nobreak selecionado está em bateria e a carga fica abaixo do limite, envia um alerta e inicia a contagem local para desligar o Mac. Se a energia voltar, a leitura ficar desatualizada ou a bateria subir acima do limite, cancela a contagem.
 - Detecta perda de comunicação SSH, HTTP ou USB e emite uma notificação. O monitor permanece ativo e tenta recuperar a conexão automaticamente a cada 10 minutos quando o túnel cai. A API é consultada a cada 5 segundos enquanto o túnel funciona.
 - A senha SSH fica nas Chaves do macOS, vinculada ao serviço `com.alberto.smsnobreak.ssh` e à conta `root@iomega-nas.local`. O app não grava a senha em arquivos. Use **Redefinir senha SSH…** no menu para removê-la e informar uma nova.
 - O app consulta o serviço do NAS. O monitor USB em `nas/sms_app_service.py` tenta novamente após 10 minutos quando esgota as tentativas locais. Sua instalação é administrada no NAS.
 
-O app considera a leitura vencida quando tem mais de 12 segundos. Sem comunicação atual, não inicia a contagem de desligamento. Os valores ficam em `UserDefaults` neste Mac (`shutdownThreshold` e `shutdownDelayMinutes`); não são sincronizados nem incluídos no pacote.
+O app considera a leitura SMS vencida após 12 segundos e a leitura APC após 75 segundos, considerando a coleta a cada 30 segundos. Sem referência selecionada ou se ela estiver indisponível, o desligamento não é iniciado. A identificação usa série USB quando disponível, ou porta e identificadores USB na ausência de série. Sem comunicação atual, não inicia a contagem de desligamento. Os valores ficam em `UserDefaults` neste Mac (`shutdownThreshold`, `shutdownDelayMinutes` e `upsReferenceKey`); não são sincronizados nem incluídos no pacote.
 
 O macOS pode pedir autorização para mostrar notificações e para que o app use Eventos do Sistema ao solicitar o desligamento. O desligamento real não foi simulado durante os testes de compilação.
 

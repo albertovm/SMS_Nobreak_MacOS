@@ -83,6 +83,31 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     private var tunnelIsConnected: Bool { tunnelIsRunning || usingExistingTunnel }
     private var monitorIsRunning: Bool { monitorTimer != nil }
     var dashboardIsVisible: Bool { dashboardWindow?.isVisible == true }
+    private let devicesURL = URL(string: "http://127.0.0.1:18080/api/devices")!
+    private var availableDevices: [[String: String]] = []
+    private var referenceKey: String {
+        UserDefaults.standard.string(forKey: "upsReferenceKey") ?? ""
+    }
+
+    private func deviceKey(_ device: [String: Any]) -> String {
+        let profile = device["profile"] as? String ?? ""
+        let serial = device["serial"] as? String ?? ""
+        let identity = serial.isEmpty
+            ? "port:" + (device["port"] as? String ?? "") + ":" + (device["vendor"] as? String ?? "") + ":" + (device["product_id"] as? String ?? "")
+            : "serial:" + serial
+        return profile + "|" + identity
+    }
+
+    private func selectReference(_ key: String) {
+        guard key.isEmpty || availableDevices.contains(where: { $0["key"] == key }) else { return }
+        UserDefaults.standard.set(key, forKey: "upsReferenceKey")
+        previousUPSState = nil
+        cancelCountdown(reason: "Referência alterada; contagem cancelada.")
+        latestUPSDetails = "Aguardando leitura do nobreak selecionado."
+        updateDashboardControls()
+        if monitorIsRunning { pollNAS() }
+    }
+
     private var shutdownThreshold: Double {
         UserDefaults.standard.object(forKey: "shutdownThreshold") == nil
             ? 80 : UserDefaults.standard.double(forKey: "shutdownThreshold")
@@ -546,50 +571,87 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         }
     }
 
+    private func fetchJSON(_ url: URL, completion: @escaping ([String: Any]?) -> Void) {
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 4
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            let http = response as? HTTPURLResponse
+            let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+            DispatchQueue.main.async {
+                completion(error == nil && http?.statusCode == 200 ? json : nil)
+            }
+        }.resume()
+    }
+
     private func pollNAS() {
         guard tunnelIsConnected, !policyPollInFlight else { return }
         policyPollInFlight = true
-        var request = URLRequest(url: policyURL)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 4
-        URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
-            DispatchQueue.main.async {
+        fetchJSON(devicesURL) { [weak self] root in
+            guard let self else { return }
+            guard let devices = root?["devices"] as? [[String: Any]] else {
+                self.policyPollInFlight = false
+                self.handlePollFailure()
+                return
+            }
+            let supported = devices.filter { ($0["supported"] as? NSNumber)?.boolValue == true }
+            self.availableDevices = supported.compactMap { device in
+                guard let name = device["name"] as? String, let id = device["id"] as? String else { return nil }
+                return ["key": self.deviceKey(device), "name": name, "id": id]
+            }
+            let key = self.referenceKey
+            guard let device = self.availableDevices.first(where: { $0["key"] == key }),
+                  let id = device["id"] else {
+                self.policyPollInFlight = false
+                self.cancelCountdown(reason: "Nobreak de referência indisponível; contagem cancelada.")
+                self.latestUPSDetails = key.isEmpty ? "Selecione o nobreak de referência." : "Nobreak de referência indisponível."
+                self.latestReadout = self.latestUPSDetails
+                self.updateDashboardControls()
+                return
+            }
+            var url = URLComponents(string: "http://127.0.0.1:18080/api/device-state")!
+            url.queryItems = [URLQueryItem(name: "device", value: id)]
+            guard let stateURL = url.url else { self.policyPollInFlight = false; return }
+            self.fetchJSON(stateURL) { [weak self] root in
                 guard let self else { return }
                 self.policyPollInFlight = false
-                guard error == nil, let data,
-                      let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-                      let record = root["status"] as? [String: Any] else {
-                    self.latestUPSDetails = "Sem comunicação com o NAS. O monitoramento local aguardará uma nova leitura."
-                    if self.monitorIsRunning {
-                        self.cancelCountdown(reason: "Não há comunicação com o NAS; contagem cancelada.")
-                        self.latestReadout = "Monitoramento ativo · sem comunicação com o NAS"
-                    }
-                    self.failedPolls += 1
-                    if self.failedPolls >= 2 {
-                        self.markCommunicationLost("O NAS não respondeu ao monitor.")
-                        self.discardTunnel()
-                    }
-                    self.updateDashboardControls()
+                guard self.referenceKey == key else { return }
+                guard let record = root?["status"] as? [String: Any] else {
+                    self.handlePollFailure()
                     return
                 }
                 self.failedPolls = 0
                 let timestamp = record["timestamp"] as? String ?? ""
-                let sampleDate = self.iso8601.date(from: timestamp)
-                let fresh = sampleDate.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) <= 12 } ?? false
+                let age = self.iso8601.date(from: timestamp).map { Date().timeIntervalSince($0) }
+                let maxAge: Double = id == "apc" ? 75 : 12
+                let fresh = age.map { $0 >= -5 && $0 <= maxAge } ?? false
                 let healthy = fresh && record["communication"] as? String == "ok"
                     && record["measurements"] is [String: Any]
                 if !healthy {
-                    self.markCommunicationLost("O NAS está acessível, mas a leitura USB do SMS está indisponível.")
+                    self.markCommunicationLost("A leitura do nobreak de referência está indisponível.")
                 } else if self.communicationLost {
                     self.communicationLost = false
-                    self.notify("Comunicação com o SMS restabelecida.")
-                    self.recordSSHEvent("Communication restored")
+                    self.notify("Comunicação com o nobreak de referência restabelecida.")
                 }
-                self.updateReadings(record: record, isFresh: fresh && record["communication"] as? String == "ok")
-                if self.monitorIsRunning { self.apply(record: record) }
+                self.updateReadings(record: record, isFresh: healthy)
+                if self.monitorIsRunning { self.apply(record: record, maxAge: maxAge) }
                 else { self.updateDashboardControls() }
             }
-        }.resume()
+        }
+    }
+
+    private func handlePollFailure() {
+        latestUPSDetails = "Sem comunicação com o NAS."
+        cancelCountdown(reason: "Comunicação perdida; contagem cancelada.")
+        if monitorIsRunning {
+            latestReadout = "Monitoramento ativo · sem comunicação com o NAS"
+            failedPolls += 1
+            if failedPolls >= 2 {
+                markCommunicationLost("O NAS não respondeu ao monitor.")
+                discardTunnel()
+            }
+        }
+        updateDashboardControls()
     }
 
     private func updateReadings(record: [String: Any], isFresh: Bool) {
@@ -605,16 +667,17 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         latestUPSDetails = "USB: \(usbOK ? "OK" : "indisponível")\nEstado: \(status)\nBateria: \(charge.map { String(format: "%.0f%%", $0) } ?? "—")\nEntrada: \(input.map { String(format: "%.0f V", $0) } ?? "—")\nSaída: \(output.map { String(format: "%.0f V", $0) } ?? "—")\nFrequência: \(frequency.map { String(format: "%.0f Hz", $0) } ?? "—")\nLeitura: \(timestamp)"
     }
 
-    private func apply(record: [String: Any]) {
+    private func apply(record: [String: Any], maxAge: Double) {
         let threshold = shutdownThreshold
         let delayMinutes = shutdownDelayMinutes
         let delaySeconds = delayMinutes * 60
         let timestamp = record["timestamp"] as? String ?? ""
         let sampleDate = iso8601.date(from: timestamp)
-        let isFresh = sampleDate.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) <= 12 } ?? false
+        let isFresh = sampleDate.map { Date().timeIntervalSince($0) >= -5 && Date().timeIntervalSince($0) <= maxAge } ?? false
         let measurements = record["measurements"] as? [String: Any] ?? [:]
-        let communicationOK = record["communication"] as? String == "ok" && isFresh
-        let onBattery = (measurements["on_battery"] as? NSNumber)?.boolValue ?? false
+        let batteryState = (measurements["on_battery"] as? NSNumber)?.boolValue
+        let communicationOK = record["communication"] as? String == "ok" && isFresh && batteryState != nil
+        let onBattery = batteryState ?? false
         let charge = (measurements["battery_charge"] as? NSNumber)?.doubleValue
         let current = communicationOK ? (onBattery ? "ONBATT" : "ONLINE") : "COMMLOST"
 
@@ -631,7 +694,7 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         latestReadout = "Monitoramento ativo · \(current == "ONBATT" ? "em bateria" : current == "ONLINE" ? "rede elétrica" : "sem comunicação")\(chargeText)"
 
         guard current != "COMMLOST" else {
-            cancelCountdown(reason: shutdownDeadline == nil ? nil : "Leitura do SMS vencida ou indisponível; contagem cancelada.")
+            cancelCountdown(reason: shutdownDeadline == nil ? nil : "Leitura do nobreak vencida ou indisponível; contagem cancelada.")
             updateDashboardControls()
             return
         }
@@ -640,7 +703,7 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
             updateDashboardControls()
             return
         }
-        guard charge <= threshold else {
+        guard charge.isFinite, charge >= 0, charge <= 100, charge < threshold else {
             cancelCountdown(reason: shutdownDeadline == nil ? nil : "A bateria está acima do limite; contagem cancelada.")
             updateDashboardControls()
             return
@@ -735,6 +798,8 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
             "readings": latestUPSDetails,
             "threshold": shutdownThreshold,
             "delay": shutdownDelayMinutes,
+            "devices": availableDevices,
+            "reference": referenceKey,
             "notice": localNotice ?? ""
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: state),
@@ -808,7 +873,8 @@ extension SMSNobreakApp: UNUserNotificationCenterDelegate, WKNavigationDelegate,
               message.frameInfo.request.url?.isFileURL == true,
               let body = message.body as? [String: Any],
               let action = body["action"] as? String else { return }
-        if action == "start" { startMonitoring() }
+        if action == "selectReference", let key = body["reference"] as? String { selectReference(key) }
+        else if action == "start" { startMonitoring() }
         else if action == "stop" { stopMonitoring() }
         else if action == "saveSettings",
                 let threshold = body["threshold"] as? Double,
