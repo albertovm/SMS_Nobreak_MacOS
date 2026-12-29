@@ -7,7 +7,7 @@
 </style></head><body><main>
 <header><h1>Global Nobreak <span class="server-name" id="serverName">· Servidor NAS</span></h1><div class="header-actions"><small id="updated" aria-live="polite">Carregando…</small><button id="appSettings" class="settings-button" aria-pressed="false">Configuração</button></div></header>
 <nav id="deviceNav" class="device-nav" aria-label="Nobreaks USB"></nav>
-<nav aria-label="Seções">
+<nav id="sectionNav" aria-label="Seções">
 <button class="active" data-tab="overview">Visão geral</button><button data-tab="events">Eventos</button><button data-tab="clients">Clientes</button><button data-tab="logs">Log</button><button data-tab="docs">Documentação</button>
 </nav>
 <p id="notice" class="notice" hidden role="status"></p>
@@ -86,7 +86,8 @@ function tab(id){
  currentTab=id;sections.forEach(x=>$(x).hidden=x!==id);
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
  $('appSettings').classList.toggle('active',id==='config');$('appSettings').setAttribute('aria-pressed',String(id==='config'));
- $('deviceNav').hidden=id==='config';
+ $('deviceNav').hidden=false;
+ $('sectionNav').hidden=id==='config';
  if(id==='config'){configLoaded=false;refreshGlobalConfig()}
  if(id==='overview')drawAll();
 }
