@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMS Nobreak · NAS</title>
+<title>Global Nobreak · NAS</title>
 <style>
 :root{color-scheme:light;--bg:#f1f4f8;--ink:#17283c;--muted:#52657c;--line:#dce4ee;--blue:#1766bc;--card:#fff;--green:#12704e;--orange:#a45112}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}.chart{touch-action:pan-y}.chart-tip{position:fixed;z-index:20;pointer-events:none;background:#17283c;color:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:240px;white-space:nowrap}.chart-tip[hidden]{display:none}.chart-tip strong{display:block;margin-bottom:3px}.chart-tip div{display:flex;gap:7px;align-items:center}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}.server-name{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted)}.device-nav{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:0}.device-nav button{font-size:14px}.device-nav button:disabled{opacity:.6;cursor:default}[data-only][hidden]{display:none!important}.chart{touch-action:pan-y}.chart-tip{position:fixed;z-index:20;pointer-events:none;background:#17283c;color:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:240px;white-space:nowrap}.chart-tip[hidden]{display:none}.chart-tip strong{display:block;margin-bottom:3px}.chart-tip div{display:flex;gap:7px;align-items:center}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
 </style></head><body><main>
-<header><div><h1>SMS Nobreak</h1><p class="muted">Manager III Senoidal · Servidor NAS</p></div><small id="updated" aria-live="polite">Carregando…</small></header>
+<header><h1>Global Nobreak <span class="server-name" id="serverName">· Servidor NAS</span></h1><small id="updated" aria-live="polite">Carregando…</small></header>
+<nav id="deviceNav" class="device-nav" aria-label="Nobreaks USB"></nav>
 <nav aria-label="Seções">
-<button class="active" data-tab="overview">Visão geral</button><button data-tab="events">Eventos</button><button data-tab="config">Configuração</button><button data-tab="clients">Clientes</button><button data-tab="logs">Log</button><button data-tab="docs">Documentação</button>
+<button class="active" data-tab="overview">Visão geral</button><button data-tab="events">Eventos</button><button data-tab="config" data-only="sms">Configuração</button><button data-tab="clients">Clientes</button><button data-tab="logs">Log</button><button data-tab="docs">Documentação</button>
 </nav>
 <p id="notice" class="notice" hidden role="status"></p>
 <section id="overview">
@@ -15,8 +16,8 @@
 <div class="card"><span class="label">Alimentação</span><span id="power" class="value">—</span><small id="flags">—</small></div>
 <div class="card"><span class="label">Bateria</span><span id="charge" class="value">—</span><small>Estado do Nobreak</small></div>
 <div class="card"><span class="label">Tensão de entrada</span><span id="vin" class="value">—</span><small id="lastvin">—</small></div>
-<div class="card"><span class="label">Tensão de saída</span><span id="vout" class="value">—</span><small id="hz">—</small></div>
-<div class="card"><span class="label">Temperatura informada</span><span id="temp" class="value">—</span><small>Sensor do equipamento</small></div>
+<div class="card"><span class="label" id="labelVout">Tensão de saída</span><span id="vout" class="value">—</span><small id="hz">—</small></div>
+<div class="card"><span class="label" id="labelTemp">Temperatura informada</span><span id="temp" class="value">—</span><small id="tempNote">Sensor do equipamento</small></div>
 <div class="card"><span class="label">Comunicação USB</span><span id="usb" class="value">—</span><small id="retry">—</small></div>
 </div></div>
 <h2>Histórico</h2><p class="muted">Selecione o período. A coleta registra uma amostra a cada 30 segundos e mantém até 30 dias.</p>
@@ -25,23 +26,30 @@
 </div>
 <div class="charts">
 <div class="card"><h3>Tensão</h3><div class="legend"><span><i class="dot" style="background:#1766bc"></i>Entrada</span><span><i class="dot" style="background:#bd661e"></i>Saída</span></div><canvas id="voltageChart" class="chart" aria-label="Gráfico de tensão"></canvas></div>
-<div class="card"><h3>Temperatura</h3><div class="legend">°C · valor informado</div><canvas id="tempChart" class="chart" aria-label="Gráfico de temperatura"></canvas></div>
+<div class="card" data-only="sms"><h3>Temperatura</h3><div class="legend">°C · valor informado</div><canvas id="tempChart" class="chart" aria-label="Gráfico de temperatura"></canvas></div>
 <div class="card"><h3>Carga da bateria</h3><div class="legend">Percentual de carga da bateria</div><canvas id="batteryChart" class="chart" aria-label="Gráfico de bateria"></canvas></div>
-<div class="card"><h3>Corrente de saída</h3><div class="legend">A · corrente medida</div><canvas id="currentChart" class="chart" aria-label="Gráfico de corrente de saída"></canvas><small id="currentNote">O protocolo monofásico atual não fornece corrente de saída validada.</small></div>
+<div class="card" data-only="sms"><h3>Corrente de saída</h3><div class="legend">A · corrente medida</div><canvas id="currentChart" class="chart" aria-label="Gráfico de corrente de saída"></canvas><small id="currentNote">O protocolo monofásico atual não fornece corrente de saída validada.</small></div>
+<div class="card" data-only="apc" hidden><h3>Carga elétrica</h3><div class="legend">% informado pelo APC</div><canvas id="loadChart" class="chart" aria-label="Gráfico de carga elétrica"></canvas></div>
+<div class="card" data-only="apc" hidden><h3>Autonomia informada</h3><div class="legend">Minutos estimados pelo APC</div><canvas id="runtimeChart" class="chart" aria-label="Gráfico de autonomia"></canvas></div>
 <div class="card"><h3>Saúde da comunicação</h3><div class="legend">Amostras válidas no período</div>
 <p><span class="label">Disponibilidade observada</span><span id="availability" class="value">—</span></p>
 <p><span class="label">Tempo observado em bateria</span><span id="batteryTime" class="value">—</span></p>
 <small id="coverage">—</small></div>
 </div>
 <h2>Informações do equipamento</h2>
-<div class="card"><table class="rows"><tbody>
+<div class="card" data-only="sms"><table class="rows"><tbody>
 <tr><th>Potência informada (campo bruto)</th><td id="rawPower">—</td></tr>
 <tr><th>Potência em watts</th><td>Não validada</td></tr>
 <tr><th>Carga elétrica</th><td>Não validada</td></tr>
 <tr><th>Autonomia estimada</th><td>Indisponível · curva de descarga não validada</td></tr>
 <tr><th>Última leitura válida</th><td id="lastGood">—</td></tr>
 </tbody></table></div>
-<h2>Serviços</h2><div class="card"><p id="services">—</p><div class="actions">
+<div class="card" data-only="apc" hidden><table class="rows"><tbody>
+<tr><th>Potência nominal</th><td id="apcWatts">—</td></tr>
+<tr><th>Tensão da bateria</th><td id="apcBatteryV">—</td></tr>
+<tr><th>Última leitura válida</th><td id="apcLastGood">—</td></tr>
+</tbody></table></div>
+<h2 data-only="sms">Serviços</h2><div class="card" data-only="sms"><p id="services">—</p><div class="actions">
 <button data-service="start">Iniciar SMS</button><button data-service="restart">Reiniciar SMS</button><button data-service="stop">Parar SMS</button></div><small>Parar o SMS interrompe as leituras e a proteção automática baseada nelas.</small></div>
 </section>
 <section id="events" hidden><h2>Eventos do nobreak</h2><p class="muted">Mudanças observadas de alimentação e comunicação. Intervalos sem dados permanecem desconhecidos.</p><div class="card scroll"><table class="rows"><thead><tr><th>Horário local</th><th>Evento</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
@@ -61,35 +69,59 @@
 <h3>Limites das leituras</h3><p>O campo bruto de potência ainda precisa de validação. Watts, percentual de carga elétrica e autonomia não são calculados sem dados calibrados. A temperatura é a leitura informada pelo equipamento. O protocolo monofásico consultado não expõe corrente de saída; o gráfico de corrente aguarda uma fonte medida e validada.</p>
 <h3>API</h3><p><code>/api/state</code> mantém o estado e a configuração. <code>/api/history?hours=24</code> retorna pontos, eventos e estatísticas. Períodos aceitos em horas são 1, 12, 24, 168 e 720.</p>
 </div></section>
-<footer>SMS Nobreak · Atualização automática a cada 30 segundos</footer>
+<footer>Global Nobreak · Atualização automática a cada 30 segundos</footer>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const sections=['overview','events','config','clients','logs','docs'];
-let hours=24, historyData=null, configLoaded=false, busy=false;
-function tab(id){sections.forEach(x=>$(x).hidden=x!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='overview')drawAll()}
+let hours=24, historyData=null, configLoaded=false, busy=false, activeDevice=null, deviceList=[], currentTab='overview';
+function tab(id){currentTab=id;sections.forEach(x=>$(x).hidden=x!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='overview')drawAll()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function local(ts){return ts?new Date(ts*1000).toLocaleString('pt-BR'):'—'}
 function fmt(v,unit){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' '+unit}
 function duration(sec){let m=Math.round(sec/60);return Math.floor(m/60)+' h '+(m%60)+' min'}
 function notice(msg){$('notice').textContent=msg;$('notice').hidden=!msg}
 async function api(path,obj){const r=await fetch(path,{method:obj?'POST':'GET',headers:obj?{'Content-Type':'application/json'}:{},body:obj?JSON.stringify(obj):undefined,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+function selectDevice(id){
+ if(id===activeDevice)return;
+ activeDevice=id;historyData=null;configLoaded=false;
+ document.querySelectorAll('canvas.chart').forEach(c=>{c._hover=null;c._chartInfo=null;c.getContext('2d').clearRect(0,0,c.width,c.height)});
+ tip.hidden=true;
+ document.querySelectorAll('[data-only]').forEach(el=>el.hidden=el.dataset.only!==id);
+ if(id!=='sms'&&currentTab==='config')tab('overview');
+ renderDevices();refresh();
+}
+function renderDevices(){
+ const nav=$('deviceNav');nav.replaceChildren();
+ if(!deviceList.length){const s=document.createElement('small');s.textContent='Nenhum nobreak USB identificado';nav.appendChild(s);return}
+ deviceList.forEach(d=>{const b=document.createElement('button');b.textContent=d.name+(d.supported?'':' · sem perfil ativo');
+ b.disabled=!d.supported;b.classList.toggle('active',d.id===activeDevice);
+ b.onclick=()=>selectDevice(d.id);nav.appendChild(b)});
+}
 function renderState(d){
- const s=d.status||{},m=s.measurements||{},stamp=Date.parse(s.timestamp||''),valid=s.communication==='ok'&&Number.isFinite(stamp)&&Date.now()-stamp>=-5000&&Date.now()-stamp<=12000;
+ const s=d.status||{},m=s.measurements||{},stamp=Date.parse(s.timestamp||''),valid=s.communication==='ok'&&Number.isFinite(stamp)&&Date.now()-stamp>=-5000&&Date.now()-stamp<=(d.profile==='apc'?75000:12000);
  const a=valid?m:{};
  $('power').textContent=valid?(m.on_battery?'Em bateria':'Rede elétrica'):'Indisponível';
  $('power').className='value '+(valid&&!m.on_battery?'good':'warn');
  $('flags').textContent=valid?[m.ups_ok?'Funcionamento normal':'Estado não confirmado',m.boost?'Boost':null,m.bypass?'Bypass':null,m.low_battery?'Bateria baixa':null].filter(Boolean).join(' · '):'Sem leitura recente';
- $('charge').textContent=fmt(a.battery_charge,'%');$('vin').textContent=fmt(a.input_voltage,'V');$('vout').textContent=fmt(a.output_voltage,'V');
- $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
- $('temp').textContent=fmt(a.temperature,'°C');$('rawPower').textContent=a.output_power_raw_scaled==null?'—':String(a.output_power_raw_scaled)+' (sem calibração)';
+ $('charge').textContent=fmt(a.battery_charge,'%');$('vin').textContent=fmt(a.input_voltage,'V');
+ if(d.profile==='apc'){
+   $('labelVout').textContent='Carga elétrica';$('vout').textContent=fmt(a.load_percent,'%');$('hz').textContent='Capacidade de carga';
+   $('labelTemp').textContent='Autonomia informada';$('temp').textContent=fmt(a.runtime_minutes,'min');$('tempNote').textContent='Estimativa do APC';
+   $('lastvin').textContent='Entrada informada';$('apcWatts').textContent=fmt(a.nominal_watts,'W');
+   $('apcBatteryV').textContent=fmt(a.battery_voltage,'V');
+ }else{
+   $('labelVout').textContent='Tensão de saída';$('vout').textContent=fmt(a.output_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
+   $('labelTemp').textContent='Temperatura informada';$('temp').textContent=fmt(a.temperature,'°C');$('tempNote').textContent='Sensor do equipamento';
+   $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');$('rawPower').textContent=a.output_power_raw_scaled==null?'—':String(a.output_power_raw_scaled)+' (sem calibração)';
+ }
  $('usb').textContent=valid?'Conectado':'Indisponível';$('usb').className='value '+(valid?'good':'warn');
  $('retry').textContent=s.next_retry_at&&!valid?'Próxima tentativa: '+local(s.next_retry_at):valid?'Leitura recente':'Aguardando comunicação';
  $('services').textContent='Monitor USB: '+(d.sms_running?'ativo':'parado')+' · Ponte NIS: '+(d.bridge_running?'ativa':'parada');
  $('clientlist').textContent=(d.clients||[]).join('\n')||'Nenhum cliente conectado.';
  $('loglist').textContent=(d.logs||[]).map(x=>x.time+' ['+x.kind+'] '+x.message).join('\n')||'Sem eventos.';
- if(!configLoaded){const c=d.config;$('enabled').checked=c.shutdown_enabled;$('threshold').value=c.threshold;$('delay').value=c.delay_minutes;$('attempts').value=c.max_attempts;configLoaded=true}
+ if(d.profile==='sms'&&!configLoaded){const c=d.config;$('enabled').checked=c.shutdown_enabled;$('threshold').value=c.threshold;$('delay').value=c.delay_minutes;$('attempts').value=c.max_attempts;configLoaded=true}
 }
 function draw(canvas,series,points,unit,range){
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
@@ -114,7 +146,7 @@ function draw(canvas,series,points,unit,range){
    series.forEach(s=>{if(selected[s.key]==null)return;c.fillStyle=s.color;c.strokeStyle='white';c.lineWidth=1.5;c.beginPath();c.arc(px,y(selected[s.key]),4,0,Math.PI*2);c.fill();c.stroke()});c.restore();
  }
 }
-const chartNames={vin:'Entrada',vout:'Saída',temp:'Temperatura',charge:'Bateria',current_a:'Corrente'};
+const chartNames={vin:'Entrada',vout:'Saída',temp:'Temperatura',charge:'Bateria',current_a:'Corrente',load_pct:'Carga',runtime_min:'Autonomia'};
 const tip=document.createElement('div');tip.className='chart-tip';tip.hidden=true;tip.setAttribute('role','status');document.body.appendChild(tip);
 function redrawChart(canvas){
  const i=canvas._chartInfo;if(i)draw(canvas,i.series,i.points,i.unit,i.range);
@@ -166,19 +198,52 @@ document.querySelectorAll('canvas.chart').forEach(canvas=>{
    const rect=canvas.getBoundingClientRect();showChartTip(canvas,i,rect.left+info.positions[i].x,rect.top+25);
  });
 });
-function drawAll(){if(!historyData)return;let p=historyData.points;draw($('voltageChart'),[{key:'vin',color:'#1766bc'},{key:'vout',color:'#bd661e'}],p,'V');draw($('tempChart'),[{key:'temp',color:'#b34336'}],p,'°C');draw($('batteryChart'),[{key:'charge',color:'#12704e'}],p,'%', [0,100]);draw($('currentChart'),[{key:'current_a',color:'#6853ad'}],p,'A');$('currentNote').textContent=p.some(x=>x.current_a!=null)?'Corrente medida informada pelo equipamento.':'O protocolo monofásico atual não fornece corrente de saída validada.' }
+function drawAll(){
+ if(!historyData)return;let p=historyData.points;
+ draw($('voltageChart'),[{key:'vin',color:'#1766bc'},{key:'vout',color:'#bd661e'}],p,'V');
+ draw($('batteryChart'),[{key:'charge',color:'#12704e'}],p,'%', [0,100]);
+ if(activeDevice==='apc'){
+   draw($('loadChart'),[{key:'load_pct',color:'#6853ad'}],p,'%', [0,100]);
+   draw($('runtimeChart'),[{key:'runtime_min',color:'#b34336'}],p,'min');
+ }else{
+   draw($('tempChart'),[{key:'temp',color:'#b34336'}],p,'°C');
+   draw($('currentChart'),[{key:'current_a',color:'#6853ad'}],p,'A');
+   $('currentNote').textContent=p.some(x=>x.current_a!=null)?'Corrente medida informada pelo equipamento.':'O protocolo monofásico atual não fornece corrente de saída validada.';
+ }
+}
 function renderHistory(d){
  document.querySelectorAll('canvas.chart').forEach(c=>c._hover=null);tip.hidden=true;
  historyData=d;let s=d.stats;
  $('availability').textContent=s.n?fmt(100*s.valid/s.n,'%'):'—';
  $('batteryTime').textContent=duration(s.battery_samples*d.interval_seconds);
  $('coverage').textContent=s.n+' amostras registradas · '+s.valid+' válidas. Tempo aproximado.';
- $('lastGood').textContent=local(d.last_valid);
+ $('lastGood').textContent=local(d.last_valid);$('apcLastGood').textContent=local(d.last_valid);
+ if(activeDevice==='apc')$('loglist').textContent=(d.events||[]).map(e=>local(e.ts)+' '+e.message).join('\n')||'Sem eventos.';
  const body=$('eventRows');body.replaceChildren();
  (d.events.length?d.events:[{ts:null,message:'Sem eventos neste período.'}]).forEach(e=>{let tr=document.createElement('tr');[local(e.ts),e.message].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
  drawAll()
 }
-async function refresh(){if(busy)return;busy=true;try{let d=await api('/api/state');renderState(d);let selected=hours;let h=await api('/api/history?hours='+selected);if(selected===hours)renderHistory(h);$('updated').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR');notice('')}catch(e){notice('Falha na atualização: '+e.message+'. Os valores exibidos podem estar desatualizados.')}finally{busy=false}}
+async function refresh(){
+ if(busy)return;busy=true;let requested=activeDevice;
+ try{
+   const discovery=await api('/api/devices');deviceList=discovery.devices||[];
+   $('serverName').textContent='· '+discovery.server;
+   if(!deviceList.some(d=>d.id===activeDevice&&d.supported)){
+     const first=deviceList.find(d=>d.id==='sms'&&d.supported)||deviceList.find(d=>d.supported);
+     activeDevice=first?first.id:null;configLoaded=false;
+   }
+   requested=activeDevice;renderDevices();
+   document.querySelectorAll('[data-only]').forEach(el=>el.hidden=el.dataset.only!==activeDevice);
+   if(activeDevice!=='sms'&&currentTab==='config')tab('overview');
+   if(!activeDevice){notice('Nenhum perfil USB com leitura disponível.');return}
+   const d=await api('/api/device-state?device='+encodeURIComponent(requested));
+   if(requested!==activeDevice)return;renderState(d);
+   const selected=hours,h=await api('/api/history?hours='+selected+'&device='+encodeURIComponent(requested));
+   if(requested===activeDevice&&selected===hours)renderHistory(h);
+   $('updated').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR');notice('');
+ }catch(e){notice('Falha na atualização: '+e.message+'. Os valores exibidos podem estar desatualizados.')}
+ finally{busy=false;if(requested!==activeDevice)refresh()}
+}
 document.querySelectorAll('[data-hours]').forEach(b=>b.onclick=()=>{hours=Number(b.dataset.hours);document.querySelectorAll('[data-hours]').forEach(x=>x.classList.toggle('active',x===b));refresh()});
 document.querySelectorAll('[data-service]').forEach(b=>b.onclick=async()=>{try{await api('/api/service',{action:b.dataset.service});notice('Comando enviado.');setTimeout(refresh,1500)}catch(e){notice('Falha no comando: '+e.message)}});
 $('save').onclick=async()=>{try{await api('/api/config',{shutdown_enabled:$('enabled').checked,threshold:+$('threshold').value,delay_minutes:+$('delay').value,max_attempts:+$('attempts').value});notice('Configuração salva.');refresh()}catch(e){notice('Falha ao salvar: '+e.message)}};

@@ -20,3 +20,13 @@ A interface conserva os controles de desligamento. Preserve `config.json` na atu
 O arquivo local do PowerView `resource/protocolos/monofasico.xml` identifica `PotenciaSaida` no quadro de estado e aplica divisão por 10. As amostras observadas nesta unidade retornam zero nesse campo. A unidade e a validade da medição precisam ser confirmadas para este equipamento. A página oficial do [SMS PowerView Mobile](https://sms.com.br/produtos/detalhe/acessorios/gerenciamento/sms-powerview-mobile/) descreve potência de saída em percentual para os equipamentos compatíveis.
 
 O quadro monofásico consultado não contém corrente de saída medida. O campo `CorrenteBateria` aparece no protocolo trifásico e representa corrente da bateria. O gráfico de corrente permanece sem dados até existir uma fonte validada de corrente de saída. A tensão isolada não permite calcular amperagem. Com potência aparente medida em VA, a corrente RMS pode ser estimada por VA/V; com watts, também é necessário o fator de potência.
+
+## Global Nobreak
+
+O painel descobre os dispositivos USB e apresenta um botão para cada perfil identificado. O nome do host aparece ao lado de Global Nobreak.
+
+- **SMS Manager III Senoidal** usa o monitor USB existente, os controles de proteção e o histórico `history.sqlite3`. A identificação Cypress é a interface já configurada para este SMS.
+- **APC Back-UPS ES 600** usa consultas NIS somente leitura ao `apcupsd` local na porta 3551. Exibe carga elétrica, autonomia informada, tensão de entrada, bateria e dados disponíveis no APC. O histórico é separado por número de série USB.
+- Outros fabricantes conhecidos podem aparecer como candidatos sem perfil ativo. A descoberta não identifica todo nobreak USB possível. Quando há vários dispositivos da mesma família e uma única fonte de leitura, o painel evita atribuir leituras a unidades sem identificação individual.
+
+A API legada `/api/state` e `/api/history` continua atendendo o SMS. O painel usa `/api/devices`, `/api/device-state?device=apc` e `/api/history?device=apc&hours=24`. Nenhum comando de controle é enviado ao APC pelo painel.

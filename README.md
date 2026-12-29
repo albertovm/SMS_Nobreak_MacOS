@@ -37,9 +37,11 @@ O app considera a leitura vencida quando tem mais de 12 segundos. Sem comunicaç
 
 O macOS pode pedir autorização para mostrar notificações e para que o app use Eventos do Sistema ao solicitar o desligamento. O desligamento real não foi simulado durante os testes de compilação.
 
-## Painel do servidor NAS
+## Painel Global Nobreak no NAS
 
-O painel do NAS oferece gráficos, histórico de 30 dias, eventos e saúde da comunicação. A interface atualiza a cada 30 segundos. Consulte [nas/README.md](nas/README.md) para os arquivos e a API do servidor.
+O painel identifica os nobreaks USB e oferece um botão por modelo. Os perfis atuais são SMS Manager III Senoidal e APC Back-UPS ES 600. Cada perfil tem leituras e histórico próprios. O APC é consultado pelo serviço apcupsd existente, em modo somente leitura.
+
+O painel oferece gráficos, histórico de 30 dias, eventos e saúde da comunicação. A interface atualiza a cada 30 segundos. Consulte [nas/README.md](nas/README.md) para os arquivos e a API do servidor.
 
 ## Retomar o desenvolvimento
 

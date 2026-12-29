@@ -6,6 +6,8 @@ from SocketServer import ThreadingMixIn
 from urlparse import urlparse, parse_qs
 import os, json, time, subprocess, threading, sys, errno
 import sms_history
+import device_profiles
+import socket
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = BASE + '/config.json'
@@ -122,11 +124,34 @@ class Handler(BaseHTTPRequestHandler):
                     self.sendbody(f.read(),'text/html; charset=utf-8')
             elif u.path == '/api/state':
                 self.sendj(state())
+            elif u.path == '/api/devices':
+                self.sendj({'server':socket.gethostname(), 'devices':device_profiles.devices()})
+            elif u.path == '/api/device-state':
+                device = parse_qs(u.query).get('device',[''])[0]
+                found = dict((d['id'],d) for d in device_profiles.devices())
+                if device not in found:
+                    self.sendj({'error':'dispositivo ausente'},404)
+                elif not found[device]['supported']:
+                    self.sendj({'error':'perfil sem leitura individual validada'},409)
+                elif device == 'sms':
+                    d = state()
+                    d['profile'] = 'sms'
+                    self.sendj(d)
+                elif device == 'apc':
+                    self.sendj(device_profiles.apc_state())
+                else:
+                    self.sendj({'error':'perfil indisponível'},404)
             elif u.path == '/api/history':
                 hours = int(parse_qs(u.query).get('hours',['24'])[0])
                 if hours not in (1,12,24,168,720):
                     raise ValueError('período inválido')
-                self.sendj(sms_history.query(hours))
+                device = parse_qs(u.query).get('device',['sms'])[0]
+                if device == 'sms':
+                    self.sendj(sms_history.query(hours))
+                elif device == 'apc':
+                    self.sendj(device_profiles.apc_history(hours))
+                else:
+                    self.sendj({'error':'perfil indisponível'},404)
             else:
                 self.send_error(404)
         except (IOError, OSError):
@@ -171,6 +196,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     sms_history.start()
+    device_profiles.start()
     lan = Server((BIND,18080),Handler)
     local = Server(('127.0.0.1',18080),Handler)
     t = threading.Thread(target=local.serve_forever)

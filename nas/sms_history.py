@@ -15,13 +15,13 @@ DB = os.path.join(ROOT, 'history.sqlite3')
 INTERVAL = 30
 RETENTION = 30 * 86400
 
-def connect():
-    db = sqlite3.connect(DB, timeout=10)
+def connect(db_path=None):
+    db = sqlite3.connect(db_path or DB, timeout=10)
     db.row_factory = sqlite3.Row
     return db
 
-def init():
-    db = connect()
+def init(db_path=None):
+    db = connect(db_path)
     try:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS samples (
@@ -36,12 +36,13 @@ def init():
         CREATE UNIQUE INDEX IF NOT EXISTS events_unique ON events(ts,kind,message);
         """)
         columns = [r['name'] for r in db.execute('PRAGMA table_info(samples)')]
-        if 'current_a' not in columns:
-            db.execute('ALTER TABLE samples ADD COLUMN current_a REAL')
+        for column in ('current_a', 'load_pct', 'runtime_min', 'battery_v'):
+            if column not in columns:
+                db.execute('ALTER TABLE samples ADD COLUMN %s REAL' % column)
         db.commit()
     finally:
         db.close()
-    os.chmod(DB, 0o600)
+    os.chmod(db_path or DB, 0o600)
 
 def age_seconds(stamp, now):
     try:
@@ -57,31 +58,43 @@ def read_status():
     except (IOError, ValueError):
         return {}
 
-def sample(now=None):
+def sample(now=None, record=None, db_path=None):
     now = int(time.time() if now is None else now)
-    s = read_status()
+    s = read_status() if record is None else record
     m = s.get('measurements') or {}
     valid = s.get('communication') == 'ok' and 0 <= age_seconds(s.get('timestamp'), now) <= 12
     battery = int(bool(m.get('on_battery'))) if valid else None
     values = [m.get(k) if valid else None for k in
               ('battery_charge','input_voltage','output_voltage','output_frequency',
                'temperature','output_power_raw_scaled','status_flags','boost','bypass','low_battery')]
-    db = connect()
+    db = connect(db_path)
     try:
         prev = db.execute('SELECT ts,valid,battery FROM samples ORDER BY ts DESC LIMIT 1').fetchone()
         # Only a validated measured output current may populate this field.
         current = m.get('output_current_a') if valid else None
         db.execute('''INSERT OR REPLACE INTO samples
                    (ts,valid,battery,charge,vin,vout,hz,temp,power_raw,flags,boost,bypass,
-                    low_battery,source_ts,current_a) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                   [now, int(valid), battery] + values + [s.get('timestamp'), current])
+                    low_battery,source_ts,current_a,load_pct,runtime_min,battery_v)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                   [now, int(valid), battery] + values + [s.get('timestamp'), current,
+                    m.get('load_percent') if valid else None, m.get('runtime_minutes') if valid else None,
+                    m.get('battery_voltage') if valid else None])
         def event(kind, message):
+            if isinstance(message, bytes):
+                message = message.decode('utf-8')
             db.execute('INSERT INTO events(ts,kind,message) VALUES (?,?,?)', (now,kind,message))
         if prev is not None and now-prev['ts'] > INTERVAL*2:
             event('collection', 'Coleta retomada após intervalo sem registros.')
+        if record is not None:
+            if prev is None or bool(prev['valid']) != bool(valid):
+                event('communication', 'Comunicação restabelecida.' if valid else 'Comunicação indisponível.')
+            if prev is not None and prev['valid'] and valid and 0 < now-prev['ts'] <= INTERVAL*2 and bool(prev['battery']) != bool(battery):
+                event('power', 'Nobreak passou a operar em bateria.' if battery else 'Rede elétrica restabelecida.')
         # The USB service records transitions at its own polling rate.
         # Import those events so short power interruptions are retained.
         try:
+            if record is not None:
+                raise IOError('no SMS log for this profile')
             with open(os.path.join(ROOT, 'service-events.log'), 'rb') as f:
                 f.seek(max(0, os.fstat(f.fileno()).st_size-65536))
                 for line in f:
@@ -119,17 +132,18 @@ def start():
     t.daemon = True
     t.start()
 
-def query(hours):
+def query(hours, db_path=None):
     now = int(time.time())
     since = now - hours*3600
     bucket = max(INTERVAL, int((hours*3600 + 599)//600))
-    db = connect()
+    db = connect(db_path)
     try:
         rows = db.execute("""SELECT (ts / ?) * ? AS ts, COUNT(*) AS n,
           SUM(valid) AS valid, SUM(CASE WHEN valid=1 AND battery=1 THEN 1 ELSE 0 END) AS battery_samples,
           AVG(charge) AS charge, AVG(vin) AS vin, AVG(vout) AS vout,
           AVG(hz) AS hz, AVG(temp) AS temp, AVG(power_raw) AS power_raw,
-          AVG(current_a) AS current_a,
+          AVG(current_a) AS current_a, AVG(load_pct) AS load_pct,
+          AVG(runtime_min) AS runtime_min, AVG(battery_v) AS battery_v,
           MIN(vin) AS vin_min, MAX(vin) AS vin_max, MAX(temp) AS temp_max
           FROM samples WHERE ts>=? GROUP BY (ts / ?) ORDER BY ts""",
           (bucket,bucket,since,bucket)).fetchall()
