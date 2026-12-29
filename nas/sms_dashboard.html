@@ -45,12 +45,28 @@
 <tr><th>Potência em watts</th><td>Não validada</td></tr>
 <tr><th>Carga elétrica</th><td>Não validada</td></tr>
 <tr><th>Autonomia estimada</th><td>Indisponível · curva de descarga não validada</td></tr>
+<tr><th>Bypass</th><td id="smsBypass">—</td></tr>
+<tr><th>Regulação de tensão (boost)</th><td id="smsBoost">—</td></tr>
+<tr><th>Bateria baixa</th><td id="smsLowBattery">—</td></tr>
+<tr><th>Flags de estado</th><td id="smsFlags">—</td></tr>
 <tr><th>Última leitura válida</th><td id="lastGood">—</td></tr>
 </tbody></table></div>
 <div class="card" data-only="apc" hidden><table class="rows"><tbody>
 <tr><th>Data da bateria</th><td id="apcBatteryDate">—</td></tr>
 <tr><th>Firmware</th><td id="apcFirmware">—</td></tr>
 <tr><th>Motivo da última transferência</th><td id="apcTransferReason">—</td></tr>
+<tr><th>Sensibilidade</th><td id="apcSensitivity">—</td></tr>
+<tr><th>Limites de transferência</th><td id="apcLimits">—</td></tr>
+<tr><th>Tensão nominal de entrada</th><td id="apcNomIn">—</td></tr>
+<tr><th>Tensão nominal da bateria</th><td id="apcNomBat">—</td></tr>
+<tr><th>Data de fabricação</th><td id="apcManufacture">—</td></tr>
+<tr><th>Número de série</th><td id="apcSerial">—</td></tr>
+<tr><th>Alarme configurado</th><td id="apcAlarm">—</td></tr>
+<tr><th>Autoteste informado</th><td id="apcSelfTest">—</td></tr>
+<tr><th>Tempo na bateria (ciclo atual)</th><td id="apcOnBatt">—</td></tr>
+<tr><th>Tempo acumulado em bateria</th><td id="apcCumBatt">—</td></tr>
+<tr><th>Limite de bateria para desligamento APC</th><td id="apcMinCharge">—</td></tr>
+<tr><th>Autonomia mínima para desligamento APC</th><td id="apcMinTime">—</td></tr>
 <tr><th>Última leitura válida</th><td id="apcLastGood">—</td></tr>
 </tbody></table></div>
 </section>
@@ -73,6 +89,7 @@
 <h3>Eventos e disponibilidade</h3><p>Eventos de alimentação são registrados quando duas amostras válidas consecutivas mostram uma mudança. A disponibilidade é a proporção das amostras registradas que foram válidas. O tempo em bateria é aproximado pela contagem de amostras válidas de 30 segundos.</p>
 <h3>Reconexão</h3><p>Após o número configurado de falhas USB, o monitor aguarda 10 minutos e tenta novamente. O painel atualiza a cada 30 segundos. O app Mac pode consultar a API em seu próprio intervalo.</p>
 <h3>Limites das leituras</h3><p>O campo bruto de potência ainda precisa de validação. Watts, percentual de carga elétrica e autonomia não são calculados sem dados calibrados. A temperatura é a leitura informada pelo equipamento. O protocolo monofásico consultado não expõe corrente de saída; o gráfico de corrente aguarda uma fonte medida e validada.</p>
+<h3>Dados adicionais</h3><p>O perfil APC mostra sensibilidade, limites de transferência, tensões nominais, identificação, alarme, autoteste, tempos em bateria e limites configurados no apcupsd quando informados. O perfil SMS mostra bypass, boost, bateria baixa e flags do quadro USB. Campos ausentes aparecem como indisponíveis.</p>
 <h3>API</h3><p><code>/api/state</code> mantém o estado e a configuração. <code>/api/history?hours=24</code> retorna pontos, eventos e estatísticas. Períodos aceitos em horas são 1, 12, 24, 168 e 720.</p>
 </div></section>
 <footer>Global Nobreak · Atualização automática a cada 30 segundos</footer>
@@ -136,10 +153,20 @@ function renderState(d){
    $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');
    $('apcBatteryDate').textContent=a.battery_date||'—';$('apcFirmware').textContent=a.firmware||'—';
    $('apcTransferReason').textContent=a.last_transfer_reason||'—';
+   const apcFields={apcSensitivity:'sensitivity',apcManufacture:'manufacture_date',apcSerial:'serial_number',apcAlarm:'alarm_setting',apcSelfTest:'self_test'};
+   Object.keys(apcFields).forEach(id=>$(id).textContent=a[apcFields[id]]||'—');
+   const units={apcNomIn:['nominal_input_voltage','V'],apcNomBat:['nominal_battery_voltage','V'],apcOnBatt:['seconds_on_battery','s'],apcCumBatt:['total_seconds_on_battery','s'],apcMinCharge:['shutdown_charge_percent','%'],apcMinTime:['shutdown_runtime_minutes','min']};
+   Object.keys(units).forEach(id=>$(id).textContent=fmt(a[units[id][0]],units[id][1]));
+   if(a.sensitivity)$('apcSensitivity').textContent=({High:'Alta',Medium:'Média',Low:'Baixa'})[a.sensitivity]||a.sensitivity;
+   $('apcLimits').textContent=fmt(a.low_transfer_voltage,'V')+' a '+fmt(a.high_transfer_voltage,'V');
    $('apcTransfers').textContent=a.transfer_count==null?'—':Number(a.transfer_count).toLocaleString('pt-BR',{maximumFractionDigits:0});
  }else{
    $('labelVout').textContent='Tensão de saída';$('vout').textContent=fmt(a.output_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
    $('labelTemp').textContent='Temperatura informada';$('temp').textContent=fmt(a.temperature,'°C');$('tempNote').textContent='Sensor do equipamento';
+   $('smsBypass').textContent=valid?(a.bypass?'Ativo':'Inativo'):'—';
+   $('smsBoost').textContent=valid?(a.boost?'Ativo':'Inativo'):'—';
+   $('smsLowBattery').textContent=valid?(a.low_battery?'Sim':'Não'):'—';
+   $('smsFlags').textContent=a.status_flags==null?'—':'0x'+a.status_flags.toString(16).toUpperCase().padStart(2,'0');
    $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');$('rawPower').textContent=a.output_power_raw_scaled==null?'—':String(a.output_power_raw_scaled)+' (sem calibração)';
  }
  $('usb').textContent=valid?'Conectado':'Indisponível';$('usb').className='value '+(valid?'good':'warn');

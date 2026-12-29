@@ -72,3 +72,7 @@ O host SSH (`root@iomega-nas.local`), a porta e o endpoint estão definidos em `
 ```
 
 O script compila quatro executáveis (Intel e Apple Silicon para cada alvo), monta dois `.app` universais, verifica as assinaturas e grava os ZIPs em `dist/`.
+
+### Informações adicionais no painel do NAS
+
+O perfil APC mostra sensibilidade, limites de transferência, tensões nominais, fabricação, série, alarme, autoteste, tempos em bateria e limites de desligamento informados pelo apcupsd. O perfil SMS mostra bypass, boost, bateria baixa e flags USB. Consulte [a documentação do servidor](nas/README.md) para os campos e limitações.

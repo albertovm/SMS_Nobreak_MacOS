@@ -118,6 +118,14 @@ def apc_record(fields):
         'transfer_count':number(fields,'NUMXFERS'), 'battery_date':fields.get('BATTDATE'),
         'firmware':fields.get('FIRMWARE'), 'last_transfer_reason':fields.get('LASTXFER'),
         'model':fields.get('MODEL'), 'status_text':status,
+        'sensitivity':fields.get('SENSE'), 'low_transfer_voltage':number(fields,'LOTRANS'),
+        'high_transfer_voltage':number(fields,'HITRANS'), 'nominal_input_voltage':number(fields,'NOMINV'),
+        'nominal_battery_voltage':number(fields,'NOMBATTV'), 'manufacture_date':fields.get('MANDATE'),
+        'serial_number':fields.get('SERIALNO'), 'alarm_setting':fields.get('ALARMDEL'),
+        'self_test':fields.get('SELFTEST'), 'seconds_on_battery':number(fields,'TONBATT'),
+        'total_seconds_on_battery':number(fields,'CUMONBATT'),
+        'shutdown_charge_percent':number(fields,'MBATTCHG'),
+        'shutdown_runtime_minutes':number(fields,'MINTIMEL'),
         'output_current_a':None, 'output_power_raw_scaled':None,
         'power_source':'battery' if 'ONBATT' in status else 'utility'}}
 

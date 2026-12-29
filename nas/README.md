@@ -34,3 +34,9 @@ A API legada `/api/state` e `/api/history` continua atendendo o SMS. O painel us
 ### Dados do perfil APC
 
 O painel mostra data da bateria (`BATTDATE`), firmware (`FIRMWARE`) e motivo da última transferência (`LASTXFER`). As séries do histórico incluem carga (`LOADPCT`), autonomia estimada (`TIMELEFT`), tensão da bateria (`BATTV`), potência nominal (`NOMPOWER`) e a contagem de transferências (`NUMXFERS`). A contagem aparece em Saúde da comunicação desde a inicialização do apcupsd. A potência nominal é uma especificação do equipamento e pode permanecer constante. Para períodos agregados, a contagem usa o máximo observado no intervalo e as demais séries usam médias. O campo de última entrada usa `LINEV`.
+
+### Campos adicionais por modelo
+
+O APC também exibe sensibilidade (SENSE), limites inferior e superior de transferência (LOTRANS e HITRANS), tensão nominal de entrada (NOMINV) e da bateria (NOMBATTV), fabricação (MANDATE), série (SERIALNO), alarme (ALARMDEL), autoteste (SELFTEST), tempo atual e acumulado em bateria (TONBATT e CUMONBATT) e limites de desligamento (MBATTCHG e MINTIMEL). São valores informados pelo apcupsd e dependem do modelo. O tempo acumulado é fornecido pelo equipamento/driver e pode ser reiniciado pelo serviço. O painel mostra um traço quando o campo está ausente.
+
+No SMS, o quadro USB informa bypass, boost, bateria baixa e flags de estado. Esses campos aparecem em Informações do equipamento. A última entrada e a frequência de saída já aparecem nos cartões de visão geral. A potência bruta continua sem calibração validada. O quadro decodificado não fornece corrente de saída ou tensão da bateria.
