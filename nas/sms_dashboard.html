@@ -33,10 +33,10 @@
 <div class="card" data-only="apc" hidden><h3>Autonomia informada</h3><div class="legend">Minutos estimados pelo APC</div><canvas id="runtimeChart" class="chart" aria-label="Gráfico de autonomia"></canvas></div>
 <div class="card" data-only="apc" hidden><h3>Tensão da bateria</h3><div class="legend">V · valor informado pelo APC</div><canvas id="batteryVoltageChart" class="chart" aria-label="Gráfico de tensão da bateria"></canvas></div>
 <div class="card" data-only="apc" hidden><h3>Potência nominal</h3><div class="legend">W · especificação informada pelo APC</div><canvas id="nominalChart" class="chart" aria-label="Gráfico de potência nominal"></canvas></div>
-<div class="card" data-only="apc" hidden><h3>Número de transferências</h3><div class="legend">Contagem informada pelo APC</div><canvas id="transfersChart" class="chart" aria-label="Gráfico de transferências"></canvas></div>
 <div class="card"><h3>Saúde da comunicação</h3><div class="legend">Amostras válidas no período</div>
 <p><span class="label">Disponibilidade observada</span><span id="availability" class="value">—</span></p>
 <p><span class="label">Tempo observado em bateria</span><span id="batteryTime" class="value">—</span></p>
+<p data-only="apc" hidden><span class="label">Transferências para bateria</span><span id="apcTransfers" class="value">—</span><small>Desde o início do apcupsd</small></p>
 <small id="coverage">—</small></div>
 </div>
 <h2>Informações do equipamento</h2>
@@ -116,6 +116,7 @@ function renderState(d){
    $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');
    $('apcBatteryDate').textContent=a.battery_date||'—';$('apcFirmware').textContent=a.firmware||'—';
    $('apcTransferReason').textContent=a.last_transfer_reason||'—';
+   $('apcTransfers').textContent=a.transfer_count==null?'—':Number(a.transfer_count).toLocaleString('pt-BR',{maximumFractionDigits:0});
  }else{
    $('labelVout').textContent='Tensão de saída';$('vout').textContent=fmt(a.output_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
    $('labelTemp').textContent='Temperatura informada';$('temp').textContent=fmt(a.temperature,'°C');$('tempNote').textContent='Sensor do equipamento';
@@ -212,7 +213,6 @@ function drawAll(){
    draw($('runtimeChart'),[{key:'runtime_min',color:'#b34336'}],p,'min');
    draw($('batteryVoltageChart'),[{key:'battery_v',color:'#12704e'}],p,'V');
    draw($('nominalChart'),[{key:'nominal_watts',color:'#1766bc'}],p,'W');
-   draw($('transfersChart'),[{key:'transfer_count',color:'#bd661e'}],p,'');
  }else{
    draw($('tempChart'),[{key:'temp',color:'#b34336'}],p,'°C');
    draw($('currentChart'),[{key:'current_a',color:'#6853ad'}],p,'A');
