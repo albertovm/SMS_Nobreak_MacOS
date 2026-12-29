@@ -53,7 +53,7 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
             self?.installStatusMenu()
         }
 #else
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(.accessory)
 #endif
         iso8601.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         UNUserNotificationCenter.current().delegate = self

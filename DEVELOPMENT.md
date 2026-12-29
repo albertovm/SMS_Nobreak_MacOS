@@ -36,7 +36,7 @@ Compilado com `-D MACOS_BELOW_13`, alvo mínimo macOS 12, `arm64` e `x86_64`. Us
 
 ### macOS 13+
 
-Alvo mínimo macOS 13, `arm64` e `x86_64`. Usa `MenuBarExtra` do SwiftUI e começa na barra; o painel abre pelo item do menu.
+Alvo mínimo macOS 13, `arm64` e `x86_64`. Usa `MenuBarExtra` do SwiftUI e começa na barra; o painel abre pelo item do menu. Ambos os alvos usam `LSUIElement=true` e política de ativação `.accessory`, mantendo o app fora do Dock e do seletor Command+Tab.
 
 Os dois alvos definem `LSMultipleInstancesProhibited=true`. Há também uma verificação de instância no delegate que ativa a instância existente e encerra a segunda. Não abrir os dois bundles ao mesmo tempo: ambos usam a porta local 18080.
 
