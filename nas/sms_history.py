@@ -35,6 +35,9 @@ def init():
         CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
         CREATE UNIQUE INDEX IF NOT EXISTS events_unique ON events(ts,kind,message);
         """)
+        columns = [r['name'] for r in db.execute('PRAGMA table_info(samples)')]
+        if 'current_a' not in columns:
+            db.execute('ALTER TABLE samples ADD COLUMN current_a REAL')
         db.commit()
     finally:
         db.close()
@@ -66,8 +69,12 @@ def sample(now=None):
     db = connect()
     try:
         prev = db.execute('SELECT ts,valid,battery FROM samples ORDER BY ts DESC LIMIT 1').fetchone()
-        db.execute('INSERT OR REPLACE INTO samples VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                   [now, int(valid), battery] + values + [s.get('timestamp')])
+        # Only a validated measured output current may populate this field.
+        current = m.get('output_current_a') if valid else None
+        db.execute('''INSERT OR REPLACE INTO samples
+                   (ts,valid,battery,charge,vin,vout,hz,temp,power_raw,flags,boost,bypass,
+                    low_battery,source_ts,current_a) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                   [now, int(valid), battery] + values + [s.get('timestamp'), current])
         def event(kind, message):
             db.execute('INSERT INTO events(ts,kind,message) VALUES (?,?,?)', (now,kind,message))
         if prev is not None and now-prev['ts'] > INTERVAL*2:
@@ -122,6 +129,7 @@ def query(hours):
           SUM(valid) AS valid, SUM(CASE WHEN valid=1 AND battery=1 THEN 1 ELSE 0 END) AS battery_samples,
           AVG(charge) AS charge, AVG(vin) AS vin, AVG(vout) AS vout,
           AVG(hz) AS hz, AVG(temp) AS temp, AVG(power_raw) AS power_raw,
+          AVG(current_a) AS current_a,
           MIN(vin) AS vin_min, MAX(vin) AS vin_max, MAX(temp) AS temp_max
           FROM samples WHERE ts>=? GROUP BY (ts / ?) ORDER BY ts""",
           (bucket,bucket,since,bucket)).fetchall()

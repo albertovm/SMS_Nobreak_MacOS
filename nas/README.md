@@ -14,3 +14,9 @@ Os arquivos desta pasta são instalados em `/mnt/system/sms-nut-probe/`. O servi
 O campo bruto de potência é exibido sem conversão. Watts, percentual de carga elétrica e autonomia exigem validação do protocolo e da curva de descarga. A temperatura é a informada pelo equipamento.
 
 A interface conserva os controles de desligamento. Preserve `config.json` na atualização. O painel permite operações de controle na rede local conforme as restrições de IP existentes. Não exponha a porta à internet.
+
+## Investigação de potência e corrente
+
+O arquivo local do PowerView `resource/protocolos/monofasico.xml` identifica `PotenciaSaida` no quadro de estado e aplica divisão por 10. As amostras observadas nesta unidade retornam zero nesse campo. A unidade e a validade da medição precisam ser confirmadas para este equipamento. A página oficial do [SMS PowerView Mobile](https://sms.com.br/produtos/detalhe/acessorios/gerenciamento/sms-powerview-mobile/) descreve potência de saída em percentual para os equipamentos compatíveis.
+
+O quadro monofásico consultado não contém corrente de saída medida. O campo `CorrenteBateria` aparece no protocolo trifásico e representa corrente da bateria. O gráfico de corrente permanece sem dados até existir uma fonte validada de corrente de saída. A tensão isolada não permite calcular amperagem. Com potência aparente medida em VA, a corrente RMS pode ser estimada por VA/V; com watts, também é necessário o fator de potência.
