@@ -33,6 +33,8 @@ build_variant() {
       -o "$intel" "$SMS_ROOT/src/SMSNobreakApp.swift"
   fi
   lipo -create "$arm" "$intel" -output "$binary"
+  xcrun swiftc -module-cache-path "$SMS_BUILD/module-cache" -target arm64-apple-macos"$minimum" -framework Security -o "$binary-key-arm" "$SMS_ROOT/src/SMSKeychain.swift"
+  xcrun swiftc -module-cache-path "$SMS_BUILD/module-cache" -target x86_64-apple-macos"$minimum" -framework Security -o "$binary-key-intel" "$SMS_ROOT/src/SMSKeychain.swift"
 
   rm -rf "$app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -40,6 +42,9 @@ build_variant() {
   cp "$binary" "$app/Contents/MacOS/SMSNobreak"
   sed "s/@@BUILD_VERSION@@/$BUILD_VERSION/g" "$SMS_ROOT/src/mac-dashboard.html" > "$app/Contents/Resources/mac-dashboard.html"
   cp "$SMS_ROOT/Resources/askpass.sh" "$app/Contents/Resources/askpass.sh"
+  lipo -create "$binary-key-arm" "$binary-key-intel" -output "$app/Contents/Resources/sms-keychain"
+  chmod 755 "$app/Contents/Resources/sms-keychain"
+  codesign --force --sign - "$app/Contents/Resources/sms-keychain"
   cp "$SMS_ROOT/Resources/SMSNobreak.icns" "$app/Contents/Resources/SMSNobreak.icns"
   cp "$SMS_ROOT/Resources/SMSNobreak-menubar.png" "$app/Contents/Resources/SMSNobreak-menubar.png"
   cp "$SMS_ROOT/Resources/SMSNobreak-logo.png" "$app/Contents/Resources/SMSNobreak-logo.png"
@@ -48,7 +53,7 @@ build_variant() {
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $bundle_id" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $display_name" "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $minimum.0" "$app/Contents/Info.plist"
-  /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.1.0' "$app/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.2.0' "$app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_VERSION" "$app/Contents/Info.plist"
   if [[ "$below13" == "yes" ]]; then
     /usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$app/Contents/Info.plist"

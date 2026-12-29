@@ -4,7 +4,7 @@ Este documento registra a arquitetura e o estado do cliente macOS SMS Nobreak pa
 
 ## Escopo do app
 
-O app roda no Mac como cliente. Ele lê do NAS o estado do nobreak e executa no Mac a política local de alerta e desligamento. O painel HTML é um arquivo local dentro do bundle. O app não inicia, para nem configura serviços do NAS.
+O app roda no Mac como cliente. Ele lê do NAS o estado do nobreak e executa no Mac a política local de alerta e desligamento. O painel HTML é um arquivo local dentro do bundle. O app consulta o serviço do NAS. O monitor USB é administrado separadamente no NAS.
 
 Fluxo de dados:
 
@@ -15,14 +15,14 @@ SMS USB → serviço de estado no NAS (127.0.0.1:18080)
         → painel local e política de alerta/desligamento do Mac
 ```
 
-O app conecta a `root@iomega-nas.local` pela porta SSH 22 e encaminha a porta local 18080 para `127.0.0.1:18080` no NAS. O diálogo askpass solicita a senha SSH quando necessário; o app não a grava. Diagnóstico SSH fica em `/tmp/SMSNobreak-ssh.log`.
+O app conecta a `root@iomega-nas.local` pela porta SSH 22 e encaminha a porta local 18080 para `127.0.0.1:18080` no NAS. O auxiliar askpass recupera a senha das Chaves do macOS. Na primeira conexão, solicita a senha e a guarda no chaveiro usando Security.framework. A opção Redefinir senha SSH remove o item. Diagnóstico SSH fica em `/tmp/SMSNobreak-ssh.log`.
 
 ## Arquivos do projeto
 
 - `src/SMSNobreakApp.swift`: ciclo de vida, prevenção de instâncias duplicadas, status item, janela WebKit local, túnel SSH, consulta da API, notificações e desligamento local.
 - `src/mac-dashboard.html`: UI local do cliente Mac. O script de build substitui `@@BUILD_VERSION@@` pela versão daquela compilação.
 - `Resources/Info.plist`: metadados e descrições de privacidade. O build acrescenta as configurações próprias de cada alvo.
-- `Resources/askpass.sh`: interface nativa para a senha SSH, sem persistência.
+- `Resources/askpass.sh`: interface para solicitar ou recuperar a senha SSH nas Chaves do macOS.
 - `Resources/SMSNobreak-menubar.png`: imagem do plugue para o item de status.
 - `Resources/SMSNobreak.icns`, `SMSNobreak.iconset/`, `SMSNobreak-logo.png`: ícones do app.
 - `build.sh`: build universal, assinatura ad hoc, validação e criação dos ZIPs.
@@ -42,6 +42,8 @@ Os dois alvos definem `LSMultipleInstancesProhibited=true`. Há também uma veri
 
 ## Monitoramento e política local
 
+- Se o túnel cair, o app alerta uma vez por perda e tenta reconectar a cada 10 minutos. A recuperação cancela o estado de falha. Uma leitura USB indisponível também gera alerta.
+- O monitor USB em `nas/sms_app_service.py` continua ativo após dez falhas e aguarda 10 minutos antes de tentar novamente. O serviço pode ser instalado em `/mnt/system/sms-nut-probe/sms_app_service.py` no NAS, preservando a configuração existente.
 - O monitor começa ao abrir o app e consulta `/api/state` a cada 5 segundos.
 - A janela pode ser fechada sem encerrar o app; use **Sair do app** para encerrá-lo.
 - Limite e atraso são locais ao Mac, em `UserDefaults`: `shutdownThreshold` (padrão 80%) e `shutdownDelayMinutes` (padrão 5 minutos).
@@ -57,7 +59,7 @@ Requisitos: Xcode Command Line Tools com `xcrun swiftc`, `lipo`, `codesign` e `d
 Na raiz `release-source/`:
 
 ```sh
-./build.sh
+zsh build.sh
 shasum -a 256 -c dist/SHA256SUMS.txt
 ```
 

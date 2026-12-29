@@ -15,7 +15,7 @@ Os dois pacotes são universais e incluem `arm64` (Apple Silicon) e `x86_64` (In
 
 1. Escolha o ZIP conforme a versão do macOS e descompacte.
 2. Mova `SMS Nobreak.app` para `/Applications` ou `~/Applications`.
-3. Abra o app. Ele inicia o monitor local e solicita a senha SSH do NAS na primeira conexão. A senha não é gravada pelo app.
+3. Abra o app. Ele inicia o monitor local e solicita a senha SSH do NAS na primeira conexão. A senha é guardada nas Chaves do macOS e recuperada automaticamente nas próximas conexões.
 4. A versão macOS 12 abre **Detalhes** automaticamente na inicialização; a versão macOS 13+ fica inicialmente na barra de menus. Use o ícone da tomada para abrir ou ocultar **Detalhes**. Fechar a janela mantém o app e o monitor ativos; **Sair do app** encerra o monitor.
 
 A versão macOS 12 usa uma entrada AppKit explícita (`NSApplication` + delegate) para exibir o ícone da barra e a janela. O bundle define `LSUIElement` para iniciar como app de barra sem menu de aplicativo separado; o item da barra é criado depois de aplicar o modo acessório e usa largura fixa com visibilidade explícita. O bundle bloqueia novas instâncias pelo LaunchServices; se outra instância já estiver ativa, a segunda tentativa é encerrada e traz a janela existente para frente. Cada compilação recebe um identificador `AAAAMMDD.HHMM`, exibido no rodapé de Detalhes e gravado em `CFBundleVersion`. Ambas as versões são compiladas para Intel e Apple Silicon.
@@ -29,7 +29,9 @@ Os pacotes são assinados localmente com assinatura ad hoc e não são notarizad
 - Consulta `http://127.0.0.1:18080/api/state` e mostra comunicação, alimentação, carga, tensão de entrada e saída e frequência.
 - Usa limite e atraso configurados localmente no Mac. Os padrões são **80%** e **5 minutos**; podem ser alterados na página de detalhes.
 - Quando o nobreak está em bateria e atinge o limite, envia um alerta e inicia a contagem local para desligar o Mac. Se a energia voltar, a leitura ficar desatualizada ou a bateria subir acima do limite, cancela a contagem.
-- Não inicia, reinicia, para nem configura o serviço SMS no NAS.
+- Detecta perda de comunicação SSH, HTTP ou USB e emite uma notificação. O monitor permanece ativo e tenta recuperar a conexão automaticamente a cada 10 minutos quando o túnel cai. A API é consultada a cada 5 segundos enquanto o túnel funciona.
+- A senha SSH fica nas Chaves do macOS, vinculada ao serviço `com.alberto.smsnobreak.ssh` e à conta `root@iomega-nas.local`. O app não grava a senha em arquivos. Use **Redefinir senha SSH…** no menu para removê-la e informar uma nova.
+- O app consulta o serviço do NAS. O monitor USB em `nas/sms_app_service.py` tenta novamente após 10 minutos quando esgota as tentativas locais. Sua instalação é administrada no NAS.
 
 O app considera a leitura vencida quando tem mais de 12 segundos. Sem comunicação atual, não inicia a contagem de desligamento. Os valores ficam em `UserDefaults` neste Mac (`shutdownThreshold` e `shutdownDelayMinutes`); não são sincronizados nem incluídos no pacote.
 
@@ -46,6 +48,8 @@ Veja [`DEVELOPMENT.md`](DEVELOPMENT.md) para arquitetura, estado atual, validaç
 - `Resources/askpass.sh`: diálogo nativo para a senha SSH, sem armazenamento de credenciais.
 - `Resources/Info.plist`: identificador e textos de privacidade do app; o script de build define o mínimo de macOS por pacote.
 - `Resources/SMSNobreak.icns`, `SMSNobreak-menubar.png`, `SMSNobreak-logo.png` e `SMSNobreak.iconset/`: ícones do app e da barra de menus.
+- `src/SMSKeychain.swift`: acesso às Chaves do macOS pelo auxiliar de autenticação.
+- `nas/sms_app_service.py`: monitor USB e recuperação no NAS.
 - `build.sh`: recompila as duas versões universais, monta os bundles, assina localmente e cria os ZIPs.
 - `dist/`: pacotes universais prontos para instalar.
 

@@ -24,6 +24,12 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     private var monitorTimer: Timer?
     private var dashboardReadoutTimer: Timer?
     private var policyPollInFlight = false
+    private var lastConnectionAttempt: Date?
+    private var failedPolls = 0
+    private var communicationLost = false
+    private var authenticatedThisSession = false
+    private var shuttingDown = false
+    private let retryInterval: TimeInterval = 600
     private var shutdownDeadline: Date?
     private var timerPolicy: (threshold: Double, delay: TimeInterval)?
     private var previousUPSState: String?
@@ -122,6 +128,9 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         menu.addItem(.separator())
         menu.addItem(details)
         menu.addItem(.separator())
+        let reset = NSMenuItem(title: "Redefinir senha SSH…", action: #selector(resetSSHPassword), keyEquivalent: "")
+        reset.target = self
+        menu.addItem(reset)
         menu.addItem(quit)
         item.menu = menu
         statusItem = item
@@ -219,7 +228,9 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     }
 
     @objc private func startMonitoring() {
-        ensureTunnel { [weak self] in self?.beginMonitoring() }
+        shuttingDown = false
+        beginMonitoring()
+        attemptReconnectIfDue()
     }
 
     private func beginMonitoring() {
@@ -229,15 +240,50 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         }
         latestReadout = "Monitoramento ativo · aguardando leitura do SMS"
         monitorTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            self?.pollNAS()
+            guard let self else { return }
+            self.attemptReconnectIfDue()
+            self.pollNAS()
         }
         pollNAS()
         rebuildMenu()
     }
 
+    private func attemptReconnectIfDue() {
+        guard monitorIsRunning, !shuttingDown, !connecting, !tunnelIsConnected else { return }
+        if let lastConnectionAttempt, Date().timeIntervalSince(lastConnectionAttempt) < retryInterval { return }
+        lastConnectionAttempt = Date()
+        recordSSHEvent("Attempting NAS connection")
+        ensureTunnel {}
+    }
+
+    private func markCommunicationLost(_ reason: String) {
+        guard !shuttingDown, monitorIsRunning else { return }
+        if !communicationLost {
+            communicationLost = true
+            notify(reason + " Nova tentativa automática a cada 10 minutos.")
+            recordSSHEvent("Communication lost; retry every 10 minutes")
+        }
+        cancelCountdown(reason: shutdownDeadline == nil ? nil : "Comunicação perdida; contagem cancelada.")
+        latestReadout = "Sem comunicação · nova tentativa automática a cada 10 min"
+        latestUPSDetails = reason
+        updateDashboardControls()
+        rebuildMenu()
+    }
+
+    private func discardTunnel() {
+        usingExistingTunnel = false
+        if let process = tunnel, process.isRunning {
+            expectedExits.insert(process.processIdentifier)
+            process.terminate()
+        }
+        tunnel = nil
+    }
+
     @objc private func stopMonitoring() {
         monitorTimer?.invalidate()
         monitorTimer = nil
+        lastConnectionAttempt = nil
+        failedPolls = 0
         policyPollInFlight = false
         if shutdownDeadline != nil {
             notify("Contagem de desligamento do Mac cancelada porque o monitor foi parado.")
@@ -267,6 +313,36 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
             self.updateDashboardControls()
         }
         if monitorIsRunning { pollNAS() }
+    }
+
+    @objc func resetSSHPassword() {
+        let alert = NSAlert()
+        alert.messageText = "Redefinir senha SSH?"
+        alert.informativeText = "A senha será removida das Chaves do macOS e solicitada na próxima conexão."
+        alert.addButton(withTitle: "Redefinir")
+        alert.addButton(withTitle: "Cancelar")
+        guard alert.runModal() == .alertFirstButtonReturn,
+              let helper = Bundle.main.url(forResource: "sms-keychain", withExtension: nil) else { return }
+        let process = Process()
+        process.executableURL = helper
+        process.arguments = ["delete"]
+        do {
+            try process.run()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                showMessage("Não foi possível remover a senha das Chaves do macOS.")
+                return
+            }
+        } catch {
+            showMessage("Não foi possível remover a senha: \(error.localizedDescription)")
+            return
+        }
+        discardTunnel()
+        authenticatedThisSession = false
+        lastConnectionAttempt = nil
+        communicationLost = false
+        if !monitorIsRunning { beginMonitoring() }
+        attemptReconnectIfDue()
     }
 
     @objc private func quitApp() {
@@ -319,13 +395,14 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
         let errorPipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
         process.arguments = [
-            "-v", "-N", "-o", "ExitOnForwardFailure=yes",
+            "-N", "-o", "ExitOnForwardFailure=yes",
             "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3",
             "-o", "NumberOfPasswordPrompts=1",
             "-L", "18080:127.0.0.1:18080",
             "root@iomega-nas.local"
         ]
         var environment = ProcessInfo.processInfo.environment
+        environment["SMS_ALLOW_PASSWORD_PROMPT"] = authenticatedThisSession ? "0" : "1"
         environment["SSH_ASKPASS"] = askpass.path
         environment["SSH_ASKPASS_REQUIRE"] = "force"
         environment["DISPLAY"] = environment["DISPLAY"] ?? "sms-nobreak"
@@ -347,9 +424,8 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
                 if self.connecting {
                     self.finishConnection(success: false,
                         message: self.sshExitMessage(ended, diagnostics: errorText))
-                } else if ended.terminationStatus != 0 {
-                    self.showMessage(self.sshExitMessage(ended, diagnostics: errorText))
-                    if self.monitorIsRunning { self.stopMonitoring() }
+                } else if self.monitorIsRunning {
+                    self.markCommunicationLost("A conexão SSH com o NAS foi encerrada.")
                 }
                 self.rebuildMenu()
             }
@@ -408,9 +484,7 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
                   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
                   let status = root["status"] as? [String: Any],
                   status["communication"] is String,
-                  let measurements = status["measurements"] as? [String: Any],
-                  measurements["battery_charge"] is NSNumber,
-                  measurements["on_battery"] is NSNumber else { return false }
+                  status["timestamp"] is String else { return false }
             return true
         } catch { return false }
     }
@@ -461,8 +535,15 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
             if monitorIsRunning { latestReadout = "Monitoramento ativo · sem comunicação com o NAS" }
         }
         rebuildMenu()
-        if success { actions.forEach { $0() } }
-        else if let message { showMessage(message) }
+        if success {
+            authenticatedThisSession = true
+            actions.forEach { $0() }
+        }
+        else if let message {
+            if monitorIsRunning {
+                markCommunicationLost(message)
+            } else { showMessage(message) }
+        }
     }
 
     private func pollNAS() {
@@ -483,16 +564,27 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
                         self.cancelCountdown(reason: "Não há comunicação com o NAS; contagem cancelada.")
                         self.latestReadout = "Monitoramento ativo · sem comunicação com o NAS"
                     }
-                    if self.usingExistingTunnel {
-                        self.usingExistingTunnel = false
-                        self.rebuildMenu()
+                    self.failedPolls += 1
+                    if self.failedPolls >= 2 {
+                        self.markCommunicationLost("O NAS não respondeu ao monitor.")
+                        self.discardTunnel()
                     }
                     self.updateDashboardControls()
                     return
                 }
+                self.failedPolls = 0
                 let timestamp = record["timestamp"] as? String ?? ""
                 let sampleDate = self.iso8601.date(from: timestamp)
                 let fresh = sampleDate.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) <= 12 } ?? false
+                let healthy = fresh && record["communication"] as? String == "ok"
+                    && record["measurements"] is [String: Any]
+                if !healthy {
+                    self.markCommunicationLost("O NAS está acessível, mas a leitura USB do SMS está indisponível.")
+                } else if self.communicationLost {
+                    self.communicationLost = false
+                    self.notify("Comunicação com o SMS restabelecida.")
+                    self.recordSSHEvent("Communication restored")
+                }
                 self.updateReadings(record: record, isFresh: fresh && record["communication"] as? String == "ok")
                 if self.monitorIsRunning { self.apply(record: record) }
                 else { self.updateDashboardControls() }
@@ -668,6 +760,7 @@ final class SMSNobreakApp: NSObject, NSApplicationDelegate, ObservableObject, NS
     }
 
     private func stopAll() {
+        shuttingDown = true
         monitorTimer?.invalidate()
         monitorTimer = nil
         dashboardReadoutTimer?.invalidate()
@@ -797,6 +890,7 @@ private struct SMSNobreakMenu: View {
             delegate.toggleDashboardFromMenu()
         }
         Divider()
+        Button("Redefinir senha SSH…") { delegate.resetSSHPassword() }
         Button("Sair do app") {
             delegate.quitFromMenu()
         }
