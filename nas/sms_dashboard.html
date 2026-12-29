@@ -89,6 +89,7 @@ function tab(id){
  $('deviceNav').hidden=false;
  $('sectionNav').hidden=id==='config';
  if(id==='config'){configLoaded=false;refreshGlobalConfig()}
+ renderDevices();
  if(id==='overview')drawAll();
 }
 $('appSettings').onclick=()=>tab(currentTab==='config'?'overview':'config');
@@ -99,6 +100,7 @@ function duration(sec){let m=Math.round(sec/60);return Math.floor(m/60)+' h '+(m
 function notice(msg){$('notice').textContent=msg;$('notice').hidden=!msg}
 async function api(path,obj){const r=await fetch(path,{method:obj?'POST':'GET',headers:obj?{'Content-Type':'application/json'}:{},body:obj?JSON.stringify(obj):undefined,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 function selectDevice(id){
+ if(currentTab==='config')tab('overview');
  if(id===activeDevice)return;
  activeDevice=id;historyData=null;configLoaded=false;
  document.querySelectorAll('canvas.chart').forEach(c=>{c._hover=null;c._chartInfo=null;c.getContext('2d').clearRect(0,0,c.width,c.height)});
@@ -110,7 +112,7 @@ function renderDevices(){
  const nav=$('deviceNav');nav.replaceChildren();
  if(!deviceList.length){const s=document.createElement('small');s.textContent='Nenhum nobreak USB identificado';nav.appendChild(s);return}
  deviceList.forEach(d=>{const b=document.createElement('button');b.textContent=d.name+(d.supported?'':' · sem perfil ativo');
- b.disabled=!d.supported;b.classList.toggle('active',d.id===activeDevice);
+ b.disabled=!d.supported;b.classList.toggle('active',currentTab!=='config'&&d.id===activeDevice);
  b.onclick=()=>selectDevice(d.id);nav.appendChild(b)});
 }
 function renderGlobalSettings(d){
