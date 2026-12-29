@@ -57,9 +57,9 @@
 <section id="events" hidden><h2>Eventos do nobreak</h2><p class="muted">Mudanças observadas de alimentação e comunicação. Intervalos sem dados permanecem desconhecidos.</p><div class="card scroll"><table class="rows"><thead><tr><th>Horário local</th><th>Evento</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
 <section id="config" hidden><h2>Configuração da aplicação</h2><p class="muted">Configurações gerais do Global Nobreak no servidor.</p>
 <h2>Serviços do servidor</h2><div class="card"><p id="services">—</p><div class="actions">
-<button data-service="start">Iniciar monitor SMS</button><button data-service="restart">Reiniciar monitor SMS</button><button data-service="stop">Parar monitor SMS</button></div><small>Parar o SMS interrompe as leituras e a proteção automática baseada nelas.</small></div>
+<button data-service="start">Iniciar monitor USB</button><button data-service="restart">Reiniciar monitor USB</button><button data-service="stop">Parar monitor USB</button></div><small>Parar o monitor USB interrompe as leituras e a proteção automática baseada nelas.</small></div>
 
-<h2>Proteção do NAS pelo monitor SMS</h2><div class="card">
+<h2>Proteção do servidor</h2><div class="card">
 <label><input type="checkbox" id="enabled"> Habilitar desligamento automático</label>
 <label>Limite da bateria <input id="threshold" type="number" min="1" max="100"> %</label>
 <label>Atraso <input id="delay" type="number" min="1" max="1440"> minutos</label>
@@ -113,7 +113,7 @@ function renderDevices(){
  b.onclick=()=>selectDevice(d.id);nav.appendChild(b)});
 }
 function renderGlobalSettings(d){
- $('services').textContent='Monitor SMS: '+(d.sms_running?'ativo':'parado')+' · Ponte NIS: '+(d.bridge_running?'ativa':'parada');
+ $('services').textContent='Monitor USB: '+(d.sms_running?'ativo':'parado')+' · Ponte NIS: '+(d.bridge_running?'ativa':'parada');
  if(!configLoaded&&d.config){const c=d.config;$('enabled').checked=c.shutdown_enabled;$('threshold').value=c.threshold;$('delay').value=c.delay_minutes;$('attempts').value=c.max_attempts;configLoaded=true}
 }
 async function refreshGlobalConfig(){
