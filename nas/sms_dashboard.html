@@ -3,12 +3,12 @@
 <title>Global Nobreak · NAS</title>
 <style>
 :root{color-scheme:light;--bg:#f1f4f8;--ink:#17283c;--muted:#52657c;--line:#dce4ee;--blue:#1766bc;--card:#fff;--green:#12704e;--orange:#a45112}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}.server-name{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted)}.device-nav{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:0}.device-nav button{font-size:14px}.device-nav button:disabled{opacity:.6;cursor:default}[data-only][hidden]{display:none!important}.chart{touch-action:pan-y}.chart-tip{position:fixed;z-index:20;pointer-events:none;background:#17283c;color:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:240px;white-space:nowrap}.chart-tip[hidden]{display:none}.chart-tip strong{display:block;margin-bottom:3px}.chart-tip div{display:flex;gap:7px;align-items:center}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}.server-name{font-size:15px;font-weight:400;letter-spacing:0;color:var(--muted)}.device-nav{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:0}.device-nav button{font-size:14px}.device-nav button:disabled{opacity:.6;cursor:default}[hidden]{display:none!important}.header-actions{display:flex;align-items:center;gap:10px}.settings-button{background:#e5e9ef;color:var(--muted);border-color:var(--line);font-size:13px}.settings-button.active{background:#d4dce7;color:var(--ink)}.chart{touch-action:pan-y}.chart-tip{position:fixed;z-index:20;pointer-events:none;background:#17283c;color:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:240px;white-space:nowrap}.chart-tip[hidden]{display:none}.chart-tip strong{display:block;margin-bottom:3px}.chart-tip div{display:flex;gap:7px;align-items:center}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
 </style></head><body><main>
-<header><h1>Global Nobreak <span class="server-name" id="serverName">· Servidor NAS</span></h1><small id="updated" aria-live="polite">Carregando…</small></header>
+<header><h1>Global Nobreak <span class="server-name" id="serverName">· Servidor NAS</span></h1><div class="header-actions"><small id="updated" aria-live="polite">Carregando…</small><button id="appSettings" class="settings-button" aria-pressed="false">Configuração</button></div></header>
 <nav id="deviceNav" class="device-nav" aria-label="Nobreaks USB"></nav>
 <nav aria-label="Seções">
-<button class="active" data-tab="overview">Visão geral</button><button data-tab="events">Eventos</button><button data-tab="config" data-only="sms">Configuração</button><button data-tab="clients">Clientes</button><button data-tab="logs">Log</button><button data-tab="docs">Documentação</button>
+<button class="active" data-tab="overview">Visão geral</button><button data-tab="events">Eventos</button><button data-tab="clients">Clientes</button><button data-tab="logs">Log</button><button data-tab="docs">Documentação</button>
 </nav>
 <p id="notice" class="notice" hidden role="status"></p>
 <section id="overview">
@@ -53,11 +53,13 @@
 <tr><th>Motivo da última transferência</th><td id="apcTransferReason">—</td></tr>
 <tr><th>Última leitura válida</th><td id="apcLastGood">—</td></tr>
 </tbody></table></div>
-<h2 data-only="sms">Serviços</h2><div class="card" data-only="sms"><p id="services">—</p><div class="actions">
-<button data-service="start">Iniciar SMS</button><button data-service="restart">Reiniciar SMS</button><button data-service="stop">Parar SMS</button></div><small>Parar o SMS interrompe as leituras e a proteção automática baseada nelas.</small></div>
 </section>
 <section id="events" hidden><h2>Eventos do nobreak</h2><p class="muted">Mudanças observadas de alimentação e comunicação. Intervalos sem dados permanecem desconhecidos.</p><div class="card scroll"><table class="rows"><thead><tr><th>Horário local</th><th>Evento</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
-<section id="config" hidden><h2>Proteção do NAS</h2><div class="card">
+<section id="config" hidden><h2>Configuração da aplicação</h2><p class="muted">Configurações gerais do Global Nobreak no servidor.</p>
+<h2>Serviços do servidor</h2><div class="card"><p id="services">—</p><div class="actions">
+<button data-service="start">Iniciar monitor SMS</button><button data-service="restart">Reiniciar monitor SMS</button><button data-service="stop">Parar monitor SMS</button></div><small>Parar o SMS interrompe as leituras e a proteção automática baseada nelas.</small></div>
+
+<h2>Proteção do NAS pelo monitor SMS</h2><div class="card">
 <label><input type="checkbox" id="enabled"> Habilitar desligamento automático</label>
 <label>Limite da bateria <input id="threshold" type="number" min="1" max="100"> %</label>
 <label>Atraso <input id="delay" type="number" min="1" max="1440"> minutos</label>
@@ -80,7 +82,15 @@
 const $=id=>document.getElementById(id);
 const sections=['overview','events','config','clients','logs','docs'];
 let hours=24, historyData=null, configLoaded=false, busy=false, activeDevice=null, deviceList=[], currentTab='overview';
-function tab(id){currentTab=id;sections.forEach(x=>$(x).hidden=x!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='overview')drawAll()}
+function tab(id){
+ currentTab=id;sections.forEach(x=>$(x).hidden=x!==id);
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ $('appSettings').classList.toggle('active',id==='config');$('appSettings').setAttribute('aria-pressed',String(id==='config'));
+ $('deviceNav').hidden=id==='config';
+ if(id==='config'){configLoaded=false;refreshGlobalConfig()}
+ if(id==='overview')drawAll();
+}
+$('appSettings').onclick=()=>tab(currentTab==='config'?'overview':'config');
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function local(ts){return ts?new Date(ts*1000).toLocaleString('pt-BR'):'—'}
 function fmt(v,unit){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' '+unit}
@@ -93,7 +103,6 @@ function selectDevice(id){
  document.querySelectorAll('canvas.chart').forEach(c=>{c._hover=null;c._chartInfo=null;c.getContext('2d').clearRect(0,0,c.width,c.height)});
  tip.hidden=true;
  document.querySelectorAll('[data-only]').forEach(el=>el.hidden=el.dataset.only!==id);
- if(id!=='sms'&&currentTab==='config')tab('overview');
  renderDevices();refresh();
 }
 function renderDevices(){
@@ -102,6 +111,14 @@ function renderDevices(){
  deviceList.forEach(d=>{const b=document.createElement('button');b.textContent=d.name+(d.supported?'':' · sem perfil ativo');
  b.disabled=!d.supported;b.classList.toggle('active',d.id===activeDevice);
  b.onclick=()=>selectDevice(d.id);nav.appendChild(b)});
+}
+function renderGlobalSettings(d){
+ $('services').textContent='Monitor SMS: '+(d.sms_running?'ativo':'parado')+' · Ponte NIS: '+(d.bridge_running?'ativa':'parada');
+ if(!configLoaded&&d.config){const c=d.config;$('enabled').checked=c.shutdown_enabled;$('threshold').value=c.threshold;$('delay').value=c.delay_minutes;$('attempts').value=c.max_attempts;configLoaded=true}
+}
+async function refreshGlobalConfig(){
+ try{const d=await api('/api/state');renderGlobalSettings(d)}
+ catch(e){notice('Falha ao consultar a configuração da aplicação: '+e.message)}
 }
 function renderState(d){
  const s=d.status||{},m=s.measurements||{},stamp=Date.parse(s.timestamp||''),valid=s.communication==='ok'&&Number.isFinite(stamp)&&Date.now()-stamp>=-5000&&Date.now()-stamp<=(d.profile==='apc'?75000:12000);
@@ -124,10 +141,9 @@ function renderState(d){
  }
  $('usb').textContent=valid?'Conectado':'Indisponível';$('usb').className='value '+(valid?'good':'warn');
  $('retry').textContent=s.next_retry_at&&!valid?'Próxima tentativa: '+local(s.next_retry_at):valid?'Leitura recente':'Aguardando comunicação';
- $('services').textContent='Monitor USB: '+(d.sms_running?'ativo':'parado')+' · Ponte NIS: '+(d.bridge_running?'ativa':'parada');
  $('clientlist').textContent=(d.clients||[]).join('\n')||'Nenhum cliente conectado.';
  $('loglist').textContent=(d.logs||[]).map(x=>x.time+' ['+x.kind+'] '+x.message).join('\n')||'Sem eventos.';
- if(d.profile==='sms'&&!configLoaded){const c=d.config;$('enabled').checked=c.shutdown_enabled;$('threshold').value=c.threshold;$('delay').value=c.delay_minutes;$('attempts').value=c.max_attempts;configLoaded=true}
+ if(d.profile==='sms')renderGlobalSettings(d);
 }
 function draw(canvas,series,points,unit,range){
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
@@ -232,6 +248,7 @@ function renderHistory(d){
  drawAll()
 }
 async function refresh(){
+ if(currentTab==='config')refreshGlobalConfig();
  if(busy)return;busy=true;let requested=activeDevice;
  try{
    const discovery=await api('/api/devices');deviceList=discovery.devices||[];
@@ -242,7 +259,6 @@ async function refresh(){
    }
    requested=activeDevice;renderDevices();
    document.querySelectorAll('[data-only]').forEach(el=>el.hidden=el.dataset.only!==activeDevice);
-   if(activeDevice!=='sms'&&currentTab==='config')tab('overview');
    if(!activeDevice){notice('Nenhum perfil USB com leitura disponível.');return}
    const d=await api('/api/device-state?device='+encodeURIComponent(requested));
    if(requested!==activeDevice)return;renderState(d);
@@ -253,7 +269,7 @@ async function refresh(){
  finally{busy=false;if(requested!==activeDevice)refresh()}
 }
 document.querySelectorAll('[data-hours]').forEach(b=>b.onclick=()=>{hours=Number(b.dataset.hours);document.querySelectorAll('[data-hours]').forEach(x=>x.classList.toggle('active',x===b));refresh()});
-document.querySelectorAll('[data-service]').forEach(b=>b.onclick=async()=>{try{await api('/api/service',{action:b.dataset.service});notice('Comando enviado.');setTimeout(refresh,1500)}catch(e){notice('Falha no comando: '+e.message)}});
+document.querySelectorAll('[data-service]').forEach(b=>b.onclick=async()=>{try{await api('/api/service',{action:b.dataset.service});notice('Comando enviado.');setTimeout(()=>{refresh();if(currentTab==='config')refreshGlobalConfig()},1500)}catch(e){notice('Falha no comando: '+e.message)}});
 $('save').onclick=async()=>{try{await api('/api/config',{shutdown_enabled:$('enabled').checked,threshold:+$('threshold').value,delay_minutes:+$('delay').value,max_attempts:+$('attempts').value});notice('Configuração salva.');refresh()}catch(e){notice('Falha ao salvar: '+e.message)}};
 window.addEventListener('resize',drawAll);refresh();setInterval(refresh,30000);
 </script></body></html>
