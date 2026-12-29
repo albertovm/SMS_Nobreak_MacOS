@@ -37,7 +37,7 @@ O painel mostra data da bateria (`BATTDATE`), firmware (`FIRMWARE`) e motivo da 
 
 ### Campos adicionais por modelo
 
-O APC também exibe sensibilidade (SENSE), limites inferior e superior de transferência (LOTRANS e HITRANS), tensão nominal de entrada (NOMINV) e da bateria (NOMBATTV), fabricação (MANDATE), série (SERIALNO), alarme (ALARMDEL), autoteste (SELFTEST), tempo atual e acumulado em bateria (TONBATT e CUMONBATT) e limites de desligamento (MBATTCHG e MINTIMEL). São valores informados pelo apcupsd e dependem do modelo. O tempo acumulado é fornecido pelo equipamento/driver e pode ser reiniciado pelo serviço. O painel mostra um traço quando o campo está ausente.
+O APC também exibe sensibilidade (SENSE), limites inferior e superior de transferência (LOTRANS e HITRANS), tensão nominal de entrada (NOMINV) e da bateria (NOMBATTV), fabricação (MANDATE), série (SERIALNO), alarme (ALARMDEL), autoteste (SELFTEST), tempo atual em bateria (TONBATT) e limites de desligamento (MBATTCHG e MINTIMEL). São valores informados pelo apcupsd e dependem do modelo. O tempo observado em bateria aparece em Saúde da comunicação e é calculado para o período selecionado. O campo CUMONBATT do APC permanece disponível na API. O painel mostra um traço quando o campo está ausente.
 
 No SMS, o quadro USB informa bypass, boost, bateria baixa e flags de estado. Esses campos aparecem em Informações do equipamento. A última entrada e a frequência de saída já aparecem nos cartões de visão geral. A potência bruta continua sem calibração validada. O quadro decodificado não fornece corrente de saída ou tensão da bateria.
 
