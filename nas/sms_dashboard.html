@@ -31,6 +31,9 @@
 <div class="card" data-only="sms"><h3>Corrente de saída</h3><div class="legend">A · corrente medida</div><canvas id="currentChart" class="chart" aria-label="Gráfico de corrente de saída"></canvas><small id="currentNote">O protocolo monofásico atual não fornece corrente de saída validada.</small></div>
 <div class="card" data-only="apc" hidden><h3>Carga elétrica</h3><div class="legend">% informado pelo APC</div><canvas id="loadChart" class="chart" aria-label="Gráfico de carga elétrica"></canvas></div>
 <div class="card" data-only="apc" hidden><h3>Autonomia informada</h3><div class="legend">Minutos estimados pelo APC</div><canvas id="runtimeChart" class="chart" aria-label="Gráfico de autonomia"></canvas></div>
+<div class="card" data-only="apc" hidden><h3>Tensão da bateria</h3><div class="legend">V · valor informado pelo APC</div><canvas id="batteryVoltageChart" class="chart" aria-label="Gráfico de tensão da bateria"></canvas></div>
+<div class="card" data-only="apc" hidden><h3>Potência nominal</h3><div class="legend">W · especificação informada pelo APC</div><canvas id="nominalChart" class="chart" aria-label="Gráfico de potência nominal"></canvas></div>
+<div class="card" data-only="apc" hidden><h3>Número de transferências</h3><div class="legend">Contagem informada pelo APC</div><canvas id="transfersChart" class="chart" aria-label="Gráfico de transferências"></canvas></div>
 <div class="card"><h3>Saúde da comunicação</h3><div class="legend">Amostras válidas no período</div>
 <p><span class="label">Disponibilidade observada</span><span id="availability" class="value">—</span></p>
 <p><span class="label">Tempo observado em bateria</span><span id="batteryTime" class="value">—</span></p>
@@ -45,8 +48,9 @@
 <tr><th>Última leitura válida</th><td id="lastGood">—</td></tr>
 </tbody></table></div>
 <div class="card" data-only="apc" hidden><table class="rows"><tbody>
-<tr><th>Potência nominal</th><td id="apcWatts">—</td></tr>
-<tr><th>Tensão da bateria</th><td id="apcBatteryV">—</td></tr>
+<tr><th>Data da bateria</th><td id="apcBatteryDate">—</td></tr>
+<tr><th>Firmware</th><td id="apcFirmware">—</td></tr>
+<tr><th>Motivo da última transferência</th><td id="apcTransferReason">—</td></tr>
 <tr><th>Última leitura válida</th><td id="apcLastGood">—</td></tr>
 </tbody></table></div>
 <h2 data-only="sms">Serviços</h2><div class="card" data-only="sms"><p id="services">—</p><div class="actions">
@@ -109,8 +113,9 @@ function renderState(d){
  if(d.profile==='apc'){
    $('labelVout').textContent='Carga elétrica';$('vout').textContent=fmt(a.load_percent,'%');$('hz').textContent='Capacidade de carga';
    $('labelTemp').textContent='Autonomia informada';$('temp').textContent=fmt(a.runtime_minutes,'min');$('tempNote').textContent='Estimativa do APC';
-   $('lastvin').textContent='Entrada informada';$('apcWatts').textContent=fmt(a.nominal_watts,'W');
-   $('apcBatteryV').textContent=fmt(a.battery_voltage,'V');
+   $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');
+   $('apcBatteryDate').textContent=a.battery_date||'—';$('apcFirmware').textContent=a.firmware||'—';
+   $('apcTransferReason').textContent=a.last_transfer_reason||'—';
  }else{
    $('labelVout').textContent='Tensão de saída';$('vout').textContent=fmt(a.output_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
    $('labelTemp').textContent='Temperatura informada';$('temp').textContent=fmt(a.temperature,'°C');$('tempNote').textContent='Sensor do equipamento';
@@ -146,7 +151,7 @@ function draw(canvas,series,points,unit,range){
    series.forEach(s=>{if(selected[s.key]==null)return;c.fillStyle=s.color;c.strokeStyle='white';c.lineWidth=1.5;c.beginPath();c.arc(px,y(selected[s.key]),4,0,Math.PI*2);c.fill();c.stroke()});c.restore();
  }
 }
-const chartNames={vin:'Entrada',vout:'Saída',temp:'Temperatura',charge:'Bateria',current_a:'Corrente',load_pct:'Carga',runtime_min:'Autonomia'};
+const chartNames={vin:'Entrada',vout:'Saída',temp:'Temperatura',charge:'Bateria',current_a:'Corrente',load_pct:'Carga',runtime_min:'Autonomia',battery_v:'Bateria',nominal_watts:'Potência nominal',transfer_count:'Transferências'};
 const tip=document.createElement('div');tip.className='chart-tip';tip.hidden=true;tip.setAttribute('role','status');document.body.appendChild(tip);
 function redrawChart(canvas){
  const i=canvas._chartInfo;if(i)draw(canvas,i.series,i.points,i.unit,i.range);
@@ -161,7 +166,7 @@ function showChartTip(canvas,index,clientX,clientY){
  tip.replaceChildren();
  const title=document.createElement('strong');
  const seconds=historyData.bucket_seconds;
- title.textContent=new Date(p.ts*1000).toLocaleString('pt-BR')+(seconds>30?' · média':'');
+ title.textContent=new Date(p.ts*1000).toLocaleString('pt-BR')+(seconds>30?(info.series[0].key==='transfer_count'?' · máximo no intervalo':' · média'):'');
  tip.appendChild(title);
  info.series.forEach(s=>{
    if(p[s.key]==null)return;
@@ -205,6 +210,9 @@ function drawAll(){
  if(activeDevice==='apc'){
    draw($('loadChart'),[{key:'load_pct',color:'#6853ad'}],p,'%', [0,100]);
    draw($('runtimeChart'),[{key:'runtime_min',color:'#b34336'}],p,'min');
+   draw($('batteryVoltageChart'),[{key:'battery_v',color:'#12704e'}],p,'V');
+   draw($('nominalChart'),[{key:'nominal_watts',color:'#1766bc'}],p,'W');
+   draw($('transfersChart'),[{key:'transfer_count',color:'#bd661e'}],p,'');
  }else{
    draw($('tempChart'),[{key:'temp',color:'#b34336'}],p,'°C');
    draw($('currentChart'),[{key:'current_a',color:'#6853ad'}],p,'A');

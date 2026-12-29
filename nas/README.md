@@ -30,3 +30,7 @@ O painel descobre os dispositivos USB e apresenta um botão para cada perfil ide
 - Outros fabricantes conhecidos podem aparecer como candidatos sem perfil ativo. A descoberta não identifica todo nobreak USB possível. Quando há vários dispositivos da mesma família e uma única fonte de leitura, o painel evita atribuir leituras a unidades sem identificação individual.
 
 A API legada `/api/state` e `/api/history` continua atendendo o SMS. O painel usa `/api/devices`, `/api/device-state?device=apc` e `/api/history?device=apc&hours=24`. Nenhum comando de controle é enviado ao APC pelo painel.
+
+### Dados do perfil APC
+
+O painel mostra data da bateria (`BATTDATE`), firmware (`FIRMWARE`) e motivo da última transferência (`LASTXFER`). As séries do histórico incluem carga (`LOADPCT`), autonomia estimada (`TIMELEFT`), tensão da bateria (`BATTV`), potência nominal (`NOMPOWER`) e contagem de transferências (`NUMXFERS`). A potência nominal é uma especificação do equipamento e pode permanecer constante. Para períodos agregados, a contagem usa o máximo observado no intervalo e as demais séries usam médias. O campo de última entrada usa `LINEV`.

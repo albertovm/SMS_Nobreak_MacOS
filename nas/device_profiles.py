@@ -115,6 +115,8 @@ def apc_record(fields):
         'output_frequency':number(fields,'LINEFREQ'), 'temperature':number(fields,'ITEMP'),
         'load_percent':number(fields,'LOADPCT'), 'runtime_minutes':number(fields,'TIMELEFT'),
         'battery_voltage':number(fields,'BATTV'), 'nominal_watts':number(fields,'NOMPOWER'),
+        'transfer_count':number(fields,'NUMXFERS'), 'battery_date':fields.get('BATTDATE'),
+        'firmware':fields.get('FIRMWARE'), 'last_transfer_reason':fields.get('LASTXFER'),
         'model':fields.get('MODEL'), 'status_text':status,
         'output_current_a':None, 'output_power_raw_scaled':None,
         'power_source':'battery' if 'ONBATT' in status else 'utility'}}

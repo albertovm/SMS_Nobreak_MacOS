@@ -36,7 +36,7 @@ def init(db_path=None):
         CREATE UNIQUE INDEX IF NOT EXISTS events_unique ON events(ts,kind,message);
         """)
         columns = [r['name'] for r in db.execute('PRAGMA table_info(samples)')]
-        for column in ('current_a', 'load_pct', 'runtime_min', 'battery_v'):
+        for column in ('current_a', 'load_pct', 'runtime_min', 'battery_v', 'nominal_watts', 'transfer_count'):
             if column not in columns:
                 db.execute('ALTER TABLE samples ADD COLUMN %s REAL' % column)
         db.commit()
@@ -74,11 +74,12 @@ def sample(now=None, record=None, db_path=None):
         current = m.get('output_current_a') if valid else None
         db.execute('''INSERT OR REPLACE INTO samples
                    (ts,valid,battery,charge,vin,vout,hz,temp,power_raw,flags,boost,bypass,
-                    low_battery,source_ts,current_a,load_pct,runtime_min,battery_v)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                    low_battery,source_ts,current_a,load_pct,runtime_min,battery_v,nominal_watts,transfer_count)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                    [now, int(valid), battery] + values + [s.get('timestamp'), current,
                     m.get('load_percent') if valid else None, m.get('runtime_minutes') if valid else None,
-                    m.get('battery_voltage') if valid else None])
+                    m.get('battery_voltage') if valid else None,
+                    m.get('nominal_watts') if valid else None, m.get('transfer_count') if valid else None])
         def event(kind, message):
             if isinstance(message, bytes):
                 message = message.decode('utf-8')
@@ -144,6 +145,7 @@ def query(hours, db_path=None):
           AVG(hz) AS hz, AVG(temp) AS temp, AVG(power_raw) AS power_raw,
           AVG(current_a) AS current_a, AVG(load_pct) AS load_pct,
           AVG(runtime_min) AS runtime_min, AVG(battery_v) AS battery_v,
+          AVG(nominal_watts) AS nominal_watts, MAX(transfer_count) AS transfer_count,
           MIN(vin) AS vin_min, MAX(vin) AS vin_max, MAX(temp) AS temp_max
           FROM samples WHERE ts>=? GROUP BY (ts / ?) ORDER BY ts""",
           (bucket,bucket,since,bucket)).fetchall()
