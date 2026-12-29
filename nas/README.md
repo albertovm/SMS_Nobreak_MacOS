@@ -40,3 +40,7 @@ O painel mostra data da bateria (`BATTDATE`), firmware (`FIRMWARE`) e motivo da 
 O APC também exibe sensibilidade (SENSE), limites inferior e superior de transferência (LOTRANS e HITRANS), tensão nominal de entrada (NOMINV) e da bateria (NOMBATTV), fabricação (MANDATE), série (SERIALNO), alarme (ALARMDEL), autoteste (SELFTEST), tempo atual e acumulado em bateria (TONBATT e CUMONBATT) e limites de desligamento (MBATTCHG e MINTIMEL). São valores informados pelo apcupsd e dependem do modelo. O tempo acumulado é fornecido pelo equipamento/driver e pode ser reiniciado pelo serviço. O painel mostra um traço quando o campo está ausente.
 
 No SMS, o quadro USB informa bypass, boost, bateria baixa e flags de estado. Esses campos aparecem em Informações do equipamento. A última entrada e a frequência de saída já aparecem nos cartões de visão geral. A potência bruta continua sem calibração validada. O quadro decodificado não fornece corrente de saída ou tensão da bateria.
+
+### Leituras nos títulos
+
+Os títulos dos gráficos mostram a leitura atual, com unidade, quando a comunicação está válida. Os pontos e dicas ao passar o mouse continuam representando o histórico do período selecionado. A carga elétrica do APC é o percentual da capacidade nominal de saída utilizado pela carga conectada. O gráfico de frequência de saída do SMS usa o campo Hz do quadro USB e o histórico existente.
