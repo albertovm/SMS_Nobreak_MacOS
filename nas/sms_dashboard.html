@@ -3,7 +3,7 @@
 <title>SMS Nobreak · NAS</title>
 <style>
 :root{color-scheme:light;--bg:#f1f4f8;--ink:#17283c;--muted:#52657c;--line:#dce4ee;--blue:#1766bc;--card:#fff;--green:#12704e;--orange:#a45112}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.04em}h2{font-size:21px;margin:20px 0 12px}h3{font-size:16px}small,.muted{color:var(--muted)}nav,.ranges,.actions{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--card);color:var(--ink);cursor:pointer}button.active,button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #79baff;outline-offset:2px}.metrics-strip{overflow-x:auto;padding-bottom:3px}.grid{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:8px;min-width:700px}.grid .card{padding:10px 9px;border-radius:11px}.grid .value{font-size:clamp(17px,2vw,24px);line-height:1.15;margin:6px 0}.grid .label,.grid small{font-size:11px;line-height:1.3}.grid small{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.value{font-size:27px;font-weight:650;letter-spacing:-.04em;display:block;margin:5px 0}.label{color:var(--muted);font-size:13px}.good{color:var(--green)}.warn{color:var(--orange)}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}.chart{width:100%;height:190px;display:block;margin-top:12px}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}.notice{padding:10px 14px;background:#e5effd;border-radius:9px;margin:12px 0}.rows{width:100%;border-collapse:collapse}.rows td,.rows th{text-align:left;border-bottom:1px solid var(--line);padding:9px 5px;vertical-align:top}.scroll{max-height:380px;overflow:auto}section[hidden]{display:none}label{display:block;margin:12px 0}input[type=number]{width:90px;padding:6px;border:1px solid var(--line);border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}footer{margin:22px 0;color:var(--muted)}.chart{touch-action:pan-y}.chart-tip{position:fixed;z-index:20;pointer-events:none;background:#17283c;color:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 3px 12px #0003;max-width:240px;white-space:nowrap}.chart-tip[hidden]{display:none}.chart-tip strong{display:block;margin-bottom:3px}.chart-tip div{display:flex;gap:7px;align-items:center}@media(max-width:550px){main{padding:12px}.value{font-size:23px}.card{padding:12px}}
 </style></head><body><main>
 <header><div><h1>SMS Nobreak</h1><p class="muted">Manager III Senoidal · Servidor NAS</p></div><small id="updated" aria-live="polite">Carregando…</small></header>
 <nav aria-label="Seções">
@@ -94,6 +94,7 @@ function renderState(d){
 function draw(canvas,series,points,unit,range){
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
  const dpr=window.devicePixelRatio||1,w=rect.width,h=190;canvas.width=w*dpr;canvas.height=h*dpr;
+ canvas._chartInfo={series,points,unit,range,positions:[]};
  const c=canvas.getContext('2d');c.scale(dpr,dpr);const l=48,r=w-12,t=12,b=h-28;
  const values=[];points.forEach(p=>series.forEach(s=>{if(p.valid&&p[s.key]!=null)values.push(p[s.key])}));
  c.font='11px system-ui';c.fillStyle='#52657c';
@@ -101,12 +102,73 @@ function draw(canvas,series,points,unit,range){
  let lo=range?range[0]:Math.floor(Math.min(...values)-1),hi=range?range[1]:Math.ceil(Math.max(...values)+1);if(hi<=lo)hi=lo+1;
  const end=historyData.now,start=end-hours*3600;
  const x=v=>l+(v-start)/(end-start)*(r-l),y=v=>b-(v-lo)/(hi-lo)*(b-t);
+ canvas._chartInfo.positions=points.filter(p=>p.valid&&series.some(s=>p[s.key]!=null))
+   .map(p=>({point:p,x:x(p.ts+historyData.bucket_seconds/2)})).filter(p=>p.x>=l&&p.x<=r);
  for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4,py=y(v);c.strokeStyle='#dce4ee';c.beginPath();c.moveTo(l,py);c.lineTo(r,py);c.stroke();c.fillText(Number(v.toFixed(1))+' '+unit,1,py+4)}
  for(let i=0;i<=2;i++){let ts=start+(end-start)*i/2;let label=new Date(ts*1000).toLocaleString('pt-BR',hours<=24?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});let width=c.measureText(label).width;c.fillText(label,Math.max(l,Math.min(r-width,x(ts)-width/2)),h-7)}
  series.forEach(s=>{c.strokeStyle=s.color;c.fillStyle=s.color;c.lineWidth=2;c.beginPath();let last=null;points.forEach(p=>{let v=p[s.key];if(!p.valid||v==null){last=null;return}let px=x(p.ts+historyData.bucket_seconds/2),py=y(v);if(last===null||p.ts-last>historyData.bucket_seconds*1.5)c.moveTo(px,py);else c.lineTo(px,py);last=p.ts;c.fillRect(px-1.5,py-1.5,3,3)});c.stroke()})
+ const selected=canvas._hover;
+ if(selected&&canvas._chartInfo.positions.some(p=>p.point.ts===selected.ts)){
+   const px=x(selected.ts+historyData.bucket_seconds/2);
+   c.save();c.strokeStyle='#718096';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(px,t);c.lineTo(px,b);c.stroke();c.setLineDash([]);
+   series.forEach(s=>{if(selected[s.key]==null)return;c.fillStyle=s.color;c.strokeStyle='white';c.lineWidth=1.5;c.beginPath();c.arc(px,y(selected[s.key]),4,0,Math.PI*2);c.fill();c.stroke()});c.restore();
+ }
 }
+const chartNames={vin:'Entrada',vout:'Saída',temp:'Temperatura',charge:'Bateria',current_a:'Corrente'};
+const tip=document.createElement('div');tip.className='chart-tip';tip.hidden=true;tip.setAttribute('role','status');document.body.appendChild(tip);
+function redrawChart(canvas){
+ const i=canvas._chartInfo;if(i)draw(canvas,i.series,i.points,i.unit,i.range);
+}
+function hideChartTip(canvas){
+ if(canvas._hover){canvas._hover=null;redrawChart(canvas)}tip.hidden=true;
+}
+function showChartTip(canvas,index,clientX,clientY){
+ const info=canvas._chartInfo;if(!info||!info.positions.length)return;
+ const p=info.positions[Math.max(0,Math.min(index,info.positions.length-1))].point;
+ canvas._hover=p;redrawChart(canvas);
+ tip.replaceChildren();
+ const title=document.createElement('strong');
+ const seconds=historyData.bucket_seconds;
+ title.textContent=new Date(p.ts*1000).toLocaleString('pt-BR')+(seconds>30?' · média':'');
+ tip.appendChild(title);
+ info.series.forEach(s=>{
+   if(p[s.key]==null)return;
+   const row=document.createElement('div'),dot=document.createElement('i');dot.className='dot';dot.style.background=s.color;
+   row.appendChild(dot);row.appendChild(document.createTextNode((chartNames[s.key]||s.key)+': '+fmt(p[s.key],info.unit)));tip.appendChild(row);
+ });
+ tip.hidden=false;
+ const tw=tip.offsetWidth,th=tip.offsetHeight;
+ tip.style.left=Math.max(6,Math.min(window.innerWidth-tw-8,clientX+14))+'px';
+ tip.style.top=Math.max(6,Math.min(window.innerHeight-th-8,clientY+14))+'px';
+}
+document.querySelectorAll('canvas.chart').forEach(canvas=>{
+ canvas.tabIndex=0;
+ function move(e){
+   const info=canvas._chartInfo;if(!info||!info.positions.length){hideChartTip(canvas);return}
+   const rect=canvas.getBoundingClientRect(),px=e.clientX-rect.left;
+   let best=-1,dist=Infinity;
+   info.positions.forEach((p,i)=>{let d=Math.abs(p.x-px);if(d<dist){dist=d;best=i}});
+   const span=(rect.width-60)*historyData.bucket_seconds/(hours*3600);
+   if(px<48||px>rect.width-12||dist>Math.max(12,span*.75)){hideChartTip(canvas);return}
+   showChartTip(canvas,best,e.clientX,e.clientY);
+ }
+ canvas.addEventListener('pointermove',move);
+ canvas.addEventListener('pointerdown',move);
+ canvas.addEventListener('pointerleave',()=>hideChartTip(canvas));
+ canvas.addEventListener('pointercancel',()=>hideChartTip(canvas));
+ canvas.addEventListener('blur',()=>hideChartTip(canvas));
+ canvas.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){hideChartTip(canvas);return}
+   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+   const info=canvas._chartInfo;if(!info||!info.positions.length)return;
+   e.preventDefault();let i=info.positions.findIndex(p=>canvas._hover&&p.point.ts===canvas._hover.ts);
+   i=i<0?0:Math.max(0,Math.min(info.positions.length-1,i+(e.key==='ArrowRight'?1:-1)));
+   const rect=canvas.getBoundingClientRect();showChartTip(canvas,i,rect.left+info.positions[i].x,rect.top+25);
+ });
+});
 function drawAll(){if(!historyData)return;let p=historyData.points;draw($('voltageChart'),[{key:'vin',color:'#1766bc'},{key:'vout',color:'#bd661e'}],p,'V');draw($('tempChart'),[{key:'temp',color:'#b34336'}],p,'°C');draw($('batteryChart'),[{key:'charge',color:'#12704e'}],p,'%', [0,100]);draw($('currentChart'),[{key:'current_a',color:'#6853ad'}],p,'A');$('currentNote').textContent=p.some(x=>x.current_a!=null)?'Corrente medida informada pelo equipamento.':'O protocolo monofásico atual não fornece corrente de saída validada.' }
 function renderHistory(d){
+ document.querySelectorAll('canvas.chart').forEach(c=>c._hover=null);tip.hidden=true;
  historyData=d;let s=d.stats;
  $('availability').textContent=s.n?fmt(100*s.valid/s.n,'%'):'—';
  $('batteryTime').textContent=duration(s.battery_samples*d.interval_seconds);
