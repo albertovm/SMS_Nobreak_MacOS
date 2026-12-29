@@ -37,6 +37,10 @@ O app considera a leitura vencida quando tem mais de 12 segundos. Sem comunicaç
 
 O macOS pode pedir autorização para mostrar notificações e para que o app use Eventos do Sistema ao solicitar o desligamento. O desligamento real não foi simulado durante os testes de compilação.
 
+## Painel do servidor NAS
+
+O painel do NAS oferece gráficos, histórico de 30 dias, eventos e saúde da comunicação. A interface atualiza a cada 30 segundos. Consulte [nas/README.md](nas/README.md) para os arquivos e a API do servidor.
+
 ## Retomar o desenvolvimento
 
 Veja [`DEVELOPMENT.md`](DEVELOPMENT.md) para arquitetura, estado atual, validação e passos de recuperação do desenvolvimento.
