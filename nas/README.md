@@ -44,3 +44,7 @@ No SMS, o quadro USB informa bypass, boost, bateria baixa e flags de estado. Ess
 ### Leituras nos títulos
 
 Os títulos dos gráficos mostram a leitura atual, com unidade, quando a comunicação está válida. Os pontos e dicas ao passar o mouse continuam representando o histórico do período selecionado. A carga elétrica do APC é o percentual da capacidade nominal de saída utilizado pela carga conectada. O gráfico de frequência de saída do SMS usa o campo Hz do quadro USB e o histórico existente.
+
+### Indicadores de diagnóstico SMS
+
+Ao lado dos cartões, botões informativos mostram o valor atual e permitem consultar os valores possíveis. Bypass, boost e bateria baixa são booleanos (0 ou 1). As flags ocupam um byte (0 a 255); somente os bits interpretados pelo decodificador têm descrição. A potência ocupa 16 bits no quadro e o decodificador divide por 10. A faixa representável não garante uma medição válida ou unidade conhecida. Os botões não alteram o nobreak.
