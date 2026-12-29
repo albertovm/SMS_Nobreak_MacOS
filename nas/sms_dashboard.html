@@ -48,33 +48,7 @@
 <small id="coverage">—</small></div>
 </div>
 <h2>Informações do equipamento</h2>
-<div class="card" data-only="sms"><table class="rows"><tbody>
-<tr><th>Potência informada (campo bruto)</th><td id="rawPower">—</td></tr>
-<tr><th>Potência em watts</th><td>Não validada</td></tr>
-<tr><th>Carga elétrica</th><td>Não validada</td></tr>
-<tr><th>Autonomia estimada</th><td>Indisponível · curva de descarga não validada</td></tr>
-<tr><th>Bypass</th><td id="smsBypass">—</td></tr>
-<tr><th>Regulação de tensão (boost)</th><td id="smsBoost">—</td></tr>
-<tr><th>Bateria baixa</th><td id="smsLowBattery">—</td></tr>
-<tr><th>Última leitura válida</th><td id="lastGood">—</td></tr>
-</tbody></table></div>
-<div class="card" data-only="apc" hidden><table class="rows"><tbody>
-<tr><th>Data da bateria</th><td id="apcBatteryDate">—</td></tr>
-<tr><th>Firmware</th><td id="apcFirmware">—</td></tr>
-<tr><th>Motivo da última transferência</th><td id="apcTransferReason">—</td></tr>
-<tr><th>Sensibilidade</th><td id="apcSensitivity">—</td></tr>
-<tr><th>Limites de transferência</th><td id="apcLimits">—</td></tr>
-<tr><th>Tensão nominal de entrada</th><td id="apcNomIn">—</td></tr>
-<tr><th>Tensão nominal da bateria</th><td id="apcNomBat">—</td></tr>
-<tr><th>Data de fabricação</th><td id="apcManufacture">—</td></tr>
-<tr><th>Número de série</th><td id="apcSerial">—</td></tr>
-<tr><th>Alarme configurado</th><td id="apcAlarm">—</td></tr>
-<tr><th>Autoteste informado</th><td id="apcSelfTest">—</td></tr>
-<tr><th>Tempo na bateria (ciclo atual)</th><td id="apcOnBatt">—</td></tr>
-<tr><th>Limite de bateria para desligamento APC</th><td id="apcMinCharge">—</td></tr>
-<tr><th>Autonomia mínima para desligamento APC</th><td id="apcMinTime">—</td></tr>
-<tr><th>Última leitura válida</th><td id="apcLastGood">—</td></tr>
-</tbody></table></div>
+<div class="card"><p class="muted" id="equipmentSource">—</p><table class="rows"><tbody id="equipmentRows"></tbody></table></div>
 </section>
 <section id="events" hidden><h2>Eventos do nobreak</h2><p class="muted">Mudanças observadas de alimentação e comunicação. Intervalos sem dados permanecem desconhecidos.</p><div class="card scroll"><table class="rows"><thead><tr><th>Horário local</th><th>Evento</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
 <section id="config" hidden><h2>Configuração da aplicação</h2><p class="muted">Configurações gerais do Global Nobreak no servidor.</p>
@@ -155,9 +129,49 @@ function renderDiagnostics(m){
  });
  $('diagPower').textContent=m.output_power_raw_scaled==null?'—':Number(m.output_power_raw_scaled).toLocaleString('pt-BR',{maximumFractionDigits:1});
 }
+const apcLabels={
+ APC:'Identificação da resposta',DATE:'Data da consulta',HOSTNAME:'Servidor',VERSION:'Versão do apcupsd',
+ UPSNAME:'Nome do nobreak',CABLE:'Cabo',DRIVER:'Driver',UPSMODE:'Modo de operação',STARTTIME:'Início do serviço',
+ MODEL:'Modelo',STATUS:'Estado',LINEV:'Tensão de entrada',LOADPCT:'Carga elétrica',BCHARGE:'Carga da bateria',
+ TIMELEFT:'Autonomia informada',MBATTCHG:'Limite de bateria para desligamento',MINTIMEL:'Autonomia mínima para desligamento',
+ MAXTIME:'Tempo máximo em bateria',SENSE:'Sensibilidade',LOTRANS:'Limite inferior de transferência',
+ HITRANS:'Limite superior de transferência',ALARMDEL:'Alarme',BATTV:'Tensão da bateria',LASTXFER:'Motivo da última transferência',
+ NUMXFERS:'Número de transferências',TONBATT:'Tempo em bateria no ciclo atual',CUMONBATT:'Tempo acumulado em bateria',
+ XOFFBATT:'Última saída da bateria',SELFTEST:'Resultado do autoteste',STATFLAG:'Flags de estado',
+ MANDATE:'Data de fabricação',SERIALNO:'Número de série',BATTDATE:'Data da bateria',NOMINV:'Tensão nominal de entrada',
+ NOMBATTV:'Tensão nominal da bateria',NOMPOWER:'Potência nominal',FIRMWARE:'Firmware','END APC':'Fim da resposta'
+};
+const smsLabels={
+ on_battery:'Operação em bateria',low_battery:'Bateria baixa',ups_ok:'Condição normal',
+ bypass:'Bypass',boost:'Boost',status_flags:'Flags de estado',power_source:'Fonte de alimentação',
+ last_input_voltage:'Última tensão de entrada',input_voltage:'Tensão de entrada',output_voltage:'Tensão de saída',
+ output_frequency:'Frequência de saída',battery_charge:'Carga da bateria',temperature:'Temperatura',
+ output_power_raw_scaled:'Potência bruta (sem calibração)'
+};
+function renderEquipment(profile,status,valid){
+ const body=$('equipmentRows');body.replaceChildren();
+ $('equipmentSource').textContent=profile==='apc'?'Campos retornados pelo apcupsd via NIS. Os códigos originais aparecem junto aos nomes.':'Campos disponíveis no quadro USB decodificado do SMS.';
+ const fields=valid?(profile==='apc'?status.raw_fields:status.measurements)||{}:{};
+ const rows=Object.keys(fields).sort().map(key=>{
+   let v=fields[key];
+   if(typeof v==='boolean')v=v?'Sim':'Não';
+   else if(key==='status_flags'&&v!=null)v='0x'+Number(v).toString(16).toUpperCase().padStart(2,'0')+' ('+v+')';
+   else if(key==='power_source')v=({battery:'Bateria',utility:'Rede elétrica'})[v]||v;
+   else if(typeof v==='number'){
+     const units={last_input_voltage:'V',input_voltage:'V',output_voltage:'V',output_frequency:'Hz',battery_charge:'%',temperature:'°C'};
+     v=v.toLocaleString('pt-BR',{maximumFractionDigits:2})+(profile==='sms'&&units[key]?' '+units[key]:'');
+   }
+   const label=profile==='apc'?(apcLabels[key]?apcLabels[key]+' ('+key+')':key):(smsLabels[key]||key);
+   return [label,v==null?'—':String(v)];
+ });
+ if(!rows.length)rows.push(['Leitura','Indisponível']);
+ rows.push(['Horário da leitura',valid?new Date(status.timestamp).toLocaleString('pt-BR'):'—']);
+ rows.forEach(([label,value])=>{const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=label;td.textContent=value;tr.append(th,td);body.appendChild(tr)});
+}
 function renderState(d){
  const s=d.status||{},m=s.measurements||{},stamp=Date.parse(s.timestamp||''),valid=s.communication==='ok'&&Number.isFinite(stamp)&&Date.now()-stamp>=-5000&&Date.now()-stamp<=(d.profile==='apc'?75000:12000);
  const a=valid?m:{};
+ renderEquipment(d.profile,s,valid);
  if(d.profile==='sms')renderDiagnostics(a);
  const readings={voltageReading:a.input_voltage==null?'—':fmt(a.input_voltage,'V')+(a.output_voltage==null?'':' / '+fmt(a.output_voltage,'V')),
    batteryReading:fmt(a.battery_charge,'%'),tempReading:fmt(a.temperature,'°C'),
@@ -170,26 +184,16 @@ function renderState(d){
  $('flags').textContent=valid?[m.ups_ok?'Funcionamento normal':'Estado não confirmado',m.boost?'Boost':null,m.bypass?'Bypass':null,m.low_battery?'Bateria baixa':null].filter(Boolean).join(' · '):'Sem leitura recente';
  $('charge').textContent=fmt(a.battery_charge,'%');$('vin').textContent=fmt(a.input_voltage,'V');
  if(d.profile==='apc'){
+   $('apcTransfers').textContent=a.transfer_count==null?'—':Number(a.transfer_count).toLocaleString('pt-BR',{maximumFractionDigits:0});
    $('labelVout').textContent='Carga elétrica';$('vout').textContent=fmt(a.load_percent,'%');$('hz').textContent='Percentual da capacidade nominal em uso';
    $('labelTemp').textContent='Autonomia informada';$('temp').textContent=fmt(a.runtime_minutes,'min');$('tempNote').textContent='Estimativa do APC';
    $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');
-   $('apcBatteryDate').textContent=a.battery_date||'—';$('apcFirmware').textContent=a.firmware||'—';
-   $('apcTransferReason').textContent=a.last_transfer_reason||'—';
-   const apcFields={apcSensitivity:'sensitivity',apcManufacture:'manufacture_date',apcSerial:'serial_number',apcAlarm:'alarm_setting',apcSelfTest:'self_test'};
-   Object.keys(apcFields).forEach(id=>$(id).textContent=a[apcFields[id]]||'—');
-   const units={apcNomIn:['nominal_input_voltage','V'],apcNomBat:['nominal_battery_voltage','V'],apcOnBatt:['seconds_on_battery','s'],apcMinCharge:['shutdown_charge_percent','%'],apcMinTime:['shutdown_runtime_minutes','min']};
-   Object.keys(units).forEach(id=>$(id).textContent=fmt(a[units[id][0]],units[id][1]));
-   if(a.sensitivity)$('apcSensitivity').textContent=({High:'Alta',Medium:'Média',Low:'Baixa'})[a.sensitivity]||a.sensitivity;
-   $('apcLimits').textContent=fmt(a.low_transfer_voltage,'V')+' a '+fmt(a.high_transfer_voltage,'V');
-   $('apcTransfers').textContent=a.transfer_count==null?'—':Number(a.transfer_count).toLocaleString('pt-BR',{maximumFractionDigits:0});
  }else{
    $('labelVout').textContent='Tensão de saída';$('vout').textContent=fmt(a.output_voltage,'V');$('hz').textContent=fmt(a.output_frequency,'Hz');
    $('labelTemp').textContent='Temperatura informada';$('temp').textContent=fmt(a.temperature,'°C');$('tempNote').textContent='Sensor do equipamento';
-   $('smsBypass').textContent=valid?(a.bypass?'Ativo':'Inativo'):'—';
-   $('smsBoost').textContent=valid?(a.boost?'Ativo':'Inativo'):'—';
-   $('smsLowBattery').textContent=valid?(a.low_battery?'Sim':'Não'):'—';
-   $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');$('rawPower').textContent=a.output_power_raw_scaled==null?'—':String(a.output_power_raw_scaled)+' (sem calibração)';
+
  }
+ $('lastvin').textContent='Última entrada: '+fmt(a.last_input_voltage,'V');
  $('usb').textContent=valid?'Conectado':'Indisponível';$('usb').className='value '+(valid?'good':'warn');
  $('retry').textContent=s.next_retry_at&&!valid?'Próxima tentativa: '+local(s.next_retry_at):valid?'Leitura recente':'Aguardando comunicação';
  $('clientlist').textContent=(d.clients||[]).join('\n')||'Nenhum cliente conectado.';
@@ -293,7 +297,7 @@ function renderHistory(d){
  $('availability').textContent=s.n?fmt(100*s.valid/s.n,'%'):'—';
  $('batteryTime').textContent=duration(s.battery_samples*d.interval_seconds);
  $('coverage').textContent=s.n+' amostras registradas · '+s.valid+' válidas. Tempo aproximado.';
- $('lastGood').textContent=local(d.last_valid);$('apcLastGood').textContent=local(d.last_valid);
+ $('updated').title='Última leitura válida: '+local(d.last_valid);
  if(activeDevice==='apc')$('loglist').textContent=(d.events||[]).map(e=>local(e.ts)+' '+e.message).join('\n')||'Sem eventos.';
  const body=$('eventRows');body.replaceChildren();
  (d.events.length?d.events:[{ts:null,message:'Sem eventos neste período.'}]).forEach(e=>{let tr=document.createElement('tr');[local(e.ts),e.message].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});

@@ -107,7 +107,7 @@ def apc_record(fields):
     status = fields.get('STATUS','')
     if not status or 'COMMLOST' in status or 'NOBATT' in status:
         return {'communication':'unavailable','measurements':None}
-    return {'communication':'ok','measurements':{
+    return {'communication':'ok','raw_fields':fields,'measurements':{
         'on_battery':'ONBATT' in status, 'low_battery':'LOWBATT' in status,
         'ups_ok':'ONLINE' in status or 'ONBATT' in status,
         'battery_charge':number(fields,'BCHARGE'), 'input_voltage':number(fields,'LINEV'),

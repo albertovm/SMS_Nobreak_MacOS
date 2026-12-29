@@ -48,3 +48,7 @@ Os títulos dos gráficos mostram a leitura atual, com unidade, quando a comunic
 ### Indicadores de diagnóstico SMS
 
 Os cartões de estado mostram o valor atual sem interação. As flags permanecem na API para diagnóstico técnico e não aparecem no painel. Bypass, boost e bateria baixa são booleanos (0 ou 1). As flags ocupam um byte (0 a 255); somente os bits interpretados pelo decodificador têm descrição. A potência ocupa 16 bits no quadro e o decodificador divide por 10. A faixa representável não garante uma medição válida ou unidade conhecida. Os cartões são somente informativos.
+
+### Informações completas do equipamento
+
+A tabela lista todos os campos da resposta NIS do APC, incluindo metadados do apcupsd e códigos originais. Campos desconhecidos são apresentados pelo código. No SMS, a tabela lista todos os campos produzidos pelo decodificador do quadro USB, incluindo flags e valores derivados. O horário da leitura é registrado pelo servidor. Os campos refletem a leitura válida atual. O SMS não fornece todos os possíveis dados internos do equipamento pelo quadro conhecido.
